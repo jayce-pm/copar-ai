@@ -26,7 +26,7 @@
       --green: #10b981;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-      --max-w: 1020px;
+      --max-w: 1040px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -94,8 +94,8 @@
 
     /* Brand Icon Badge */
     .ico {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 8px;
       display: inline-flex;
       align-items: center;
@@ -114,7 +114,7 @@
     /* SCREEN 1 */
     .screen-1 {
       position: relative;
-      padding: 46px 0 42px;
+      padding: 44px 0 40px;
       background:
         radial-gradient(55% 45% at 50% -14%, rgba(6, 174, 240, 0.13), transparent 72%),
         linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -134,9 +134,9 @@
     }
     .screen-1 .wrap { position: relative; }
 
-    .hero-head { text-align: center; margin: 0 auto 24px; }
+    .hero-head { text-align: center; margin: 0 auto 22px; }
     .hero-head h1 {
-      margin: 0 0 10px;
+      margin: 0 0 8px;
       font-size: clamp(32px, 4.6vw, 52px);
       font-weight: 800;
       letter-spacing: -0.036em;
@@ -156,7 +156,7 @@
     }
 
     /* Mode Switcher */
-    .compare-bar { display: flex; justify-content: center; margin-bottom: 18px; }
+    .compare-bar { display: flex; justify-content: center; margin-bottom: 16px; }
     .seg {
       display: inline-flex;
       padding: 4px;
@@ -192,12 +192,12 @@
       background: #ffffff;
       border: 1px solid var(--line-strong);
       border-radius: 22px;
-      padding: 26px 32px;
+      padding: 24px 30px;
       box-shadow: 0 22px 50px -24px rgba(15, 23, 42, 0.13);
     }
     .visual-grid {
       display: grid;
-      grid-template-columns: 0.92fr 204px 1.08fr;
+      grid-template-columns: 0.96fr 196px 1.12fr;
       align-items: center;
     }
     .col-caption {
@@ -205,7 +205,7 @@
       font-weight: 700;
       color: var(--soft);
       margin-bottom: 10px;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
 
     .peer-stack { display: flex; flex-direction: column; gap: 10px; }
@@ -214,7 +214,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 11px 14px;
+      padding: 10px 13px;
       border-radius: 13px;
       background: var(--surface);
       border: 1px solid var(--line);
@@ -225,14 +225,16 @@
       gap: 10px;
       min-width: 0;
     }
-    .peer-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .peer-meta { display: flex; flex-direction: column; line-height: 1.25; }
+    .peer-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .peer-time { font-size: 11px; color: var(--soft); }
     .peer-tag {
       font-size: 12px;
       font-weight: 600;
-      color: var(--muted);
+      color: #334155;
       background: #ffffff;
       border: 1px solid var(--line);
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -245,7 +247,7 @@
       justify-content: center;
       position: relative;
       height: 100%;
-      min-height: 184px;
+      min-height: 192px;
     }
     .bridge-svg {
       position: absolute;
@@ -282,7 +284,7 @@
       background: #ffffff;
       border: 1.5px solid rgba(6, 174, 240, 0.45);
       box-shadow: 0 12px 28px -10px rgba(6, 174, 240, 0.35);
-      width: 118px;
+      width: 116px;
     }
     .hub-pill svg { width: 28px; height: 28px; margin-bottom: 5px; }
     .hub-title { font-size: 13px; font-weight: 800; color: var(--ink); }
@@ -298,7 +300,7 @@
       border-radius: 16px;
       background: #fef2f2;
       border: 1.5px dashed rgba(239, 68, 68, 0.45);
-      width: 118px;
+      width: 116px;
     }
     .wall-pill .x-icon {
       width: 28px;
@@ -326,13 +328,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      margin-bottom: 11px;
     }
     .you-who {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
     }
     .status-tag {
@@ -347,7 +349,7 @@
       background: #ffffff;
       border: 1px solid var(--line);
       border-radius: 11px;
-      padding: 9px 13px;
+      padding: 10px 13px;
       font-size: 13.5px;
       font-weight: 600;
       margin-bottom: 10px;
@@ -396,7 +398,7 @@
 
     /* Supported AI Client Icon Bar */
     .clients-bar {
-      margin-top: 20px;
+      margin-top: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -417,8 +419,8 @@
       box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
-    /* SCREEN 2 */
-    .screen-2 { padding: 44px 0 34px; background: #ffffff; }
+    /* SCREEN 2: REAL WORKDAY MICRO-SCENES + 2-STEP INSTALL */
+    .screen-2 { padding: 42px 0 32px; background: #ffffff; }
     .block-title {
       display: flex;
       align-items: baseline;
@@ -435,35 +437,71 @@
     }
     .block-title span { font-size: 12.5px; color: var(--soft); }
 
-    .why-grid {
+    /* Vivid Micro-Scene Storyboard Cards */
+    .scene-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 14px;
       margin-bottom: 34px;
     }
-    .why-card {
-      padding: 16px 18px;
-      border-radius: 14px;
+    .scene-card {
+      border-radius: 16px;
       background: var(--surface);
       border: 1px solid var(--line);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .why-top {
+    .scene-meta {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      margin-bottom: 5px;
     }
-    .why-num {
-      font-family: var(--font-mono);
-      font-size: 11px;
+    .scene-actor {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
       font-weight: 700;
-      color: #0284c7;
-      background: rgba(6, 174, 240, 0.12);
-      padding: 2px 7px;
-      border-radius: 6px;
+      color: var(--ink);
     }
-    .why-card h3 { margin: 0; font-size: 15px; font-weight: 700; }
-    .why-card p { margin: 0; font-size: 13px; color: var(--muted); }
+    .scene-when {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--soft);
+    }
+    .scene-bubble {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .scene-handoff {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #eef9ff;
+      border: 1px solid rgba(6, 174, 240, 0.22);
+      font-size: 12px;
+      font-weight: 700;
+      color: #0369a1;
+    }
+    .scene-handoff-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
 
     /* Install Band */
     .install-band {
@@ -606,7 +644,7 @@
       .visual-grid { grid-template-columns: 1fr; gap: 14px; }
       .bridge-col { min-height: 82px; }
       .bridge-svg { display: none !important; }
-      .why-grid, .install-band { grid-template-columns: 1fr; }
+      .scene-grid, .install-band { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
       .screen-1 { padding: 30px 0; }
@@ -626,35 +664,28 @@
         <stop offset="100%" stop-color="#EA4335"/>
       </linearGradient>
     </defs>
-    <!-- Codex / OpenAI -->
     <symbol id="i-codex" viewBox="0 0 24 24">
       <path d="M20.6 9.8a5.2 5.2 0 0 0-.4-4.3 5.3 5.3 0 0 0-5.7-2.5 5.2 5.2 0 0 0-3.9-1.7 5.3 5.3 0 0 0-5 3.6 5.2 5.2 0 0 0-3.5 2.5 5.3 5.3 0 0 0 .6 6.2 5.2 5.2 0 0 0 .4 4.3 5.3 5.3 0 0 0 5.7 2.5 5.2 5.2 0 0 0 3.9 1.7 5.3 5.3 0 0 0 5-3.6 5.2 5.2 0 0 0 3.5-2.5 5.3 5.3 0 0 0-.6-6.2ZM12.7 20.6a3.9 3.9 0 0 1-2.5-.9l.1-.1 4.2-2.4a.7.7 0 0 0 .3-.6v-5.8l1.8 1v4.9a3.9 3.9 0 0 1-3.9 3.9Zm-8.5-3.6a3.9 3.9 0 0 1-.5-2.6l.1.1 4.2 2.4a.7.7 0 0 0 .7 0l5-2.9v2l-4.2 2.5a3.9 3.9 0 0 1-5.3-1.5ZM3.1 8a3.9 3.9 0 0 1 2-1.7v5a.7.7 0 0 0 .3.6l5 2.9-1.8 1-4.2-2.4A3.9 3.9 0 0 1 3.1 8Zm14.4 3.4-5-2.9 1.8-1 4.2 2.4a3.9 3.9 0 0 1-.6 7.1v-5a.7.7 0 0 0-.4-.6Zm1.8-2.6-.1-.1-4.2-2.4a.7.7 0 0 0-.7 0l-5 2.9v-2l4.2-2.5a3.9 3.9 0 0 1 5.8 4.1ZM8.3 12.5l-1.8-1V6.6a3.9 3.9 0 0 1 6.4-3l-.1.1-4.2 2.4a.7.7 0 0 0-.3.6v5.8Zm1-2.1 2.7-1.5 2.7 1.5v3.1L12 15l-2.7-1.5v-3.1Z" fill="#18181b"/>
     </symbol>
-    <!-- Claude Code -->
     <symbol id="i-claude" viewBox="0 0 24 24">
       <path d="M12 2.5v19M4.8 6.8l14.4 10.4M19.2 6.8L4.8 17.2M3 12h18" stroke="#d97757" stroke-width="2.4" stroke-linecap="round"/>
     </symbol>
-    <!-- Antigravity -->
     <symbol id="i-agy" viewBox="0 0 24 24">
       <path d="M4.5 19.5C7.2 13.4 9.6 4.5 12 4.5s4.8 8.9 7.5 15c.5 1.1-.7 1.9-1.7 1.1-2-1.6-3.9-3.1-5.8-3.1s-3.8 1.5-5.8 3.1c-1 .8-2.2 0-1.7-1.1Z" fill="url(#agy-grad)"/>
     </symbol>
-    <!-- WorkBuddy -->
     <symbol id="i-wb" viewBox="0 0 24 24">
       <path d="M3.5 6.5 7 18l5-8.5L17 18l3.5-11.5" fill="none" stroke="#006eff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
-    <!-- 豆包工作 -->
     <symbol id="i-doubao" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="8.8" fill="#3273ff"/>
       <circle cx="9.2" cy="11.3" r="1.4" fill="#ffffff"/>
       <circle cx="14.8" cy="11.3" r="1.4" fill="#ffffff"/>
       <path d="M9.4 15.2c1.4 1.1 3.8 1.1 5.2 0" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>
     </symbol>
-    <!-- DSH -->
     <symbol id="i-dsh" viewBox="0 0 24 24">
       <rect x="2.5" y="4" width="19" height="16" rx="4" fill="#0891b2"/>
       <path d="M7.5 9.5 11 12l-3.5 2.5M12.5 14.5h4" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
-    <!-- Cursor -->
     <symbol id="i-cursor" viewBox="0 0 24 24">
       <path d="M12 2.5 20.5 7.4v9.2L12 21.5 3.5 16.6V7.4L12 2.5Z" fill="#0f172a"/>
       <path d="M12 2.5 20.5 7.4 12 12.2 3.5 7.4 12 2.5Z" fill="#475569"/>
@@ -701,51 +732,60 @@
 
         <div class="visual-card" id="visual-card">
           <div class="visual-grid">
-            <!-- LEFT: Teammates with real AI icons -->
+            <!-- LEFT: Real workday moments -->
             <div>
-              <div class="col-caption">同事们的 AI</div>
+              <div class="col-caption">同事刚和 AI 做完的事</div>
               <div class="peer-stack">
                 <div class="peer-node">
                   <div class="peer-left">
-                    <span class="ico ico-codex" title="Codex"><svg width="15" height="15"><use href="#i-codex"/></svg></span>
-                    <span class="peer-name">小王</span>
+                    <span class="ico ico-codex" title="Codex"><svg width="16" height="16"><use href="#i-codex"/></svg></span>
+                    <div class="peer-meta">
+                      <span class="peer-name">阿凯 · 后端</span>
+                      <span class="peer-time">昨晚 22:10</span>
+                    </div>
                   </div>
-                  <span class="peer-tag">5 个避坑记录</span>
+                  <span class="peer-tag">排完 401 报错</span>
                 </div>
 
                 <div class="peer-node">
                   <div class="peer-left">
-                    <span class="ico ico-agy" title="Antigravity"><svg width="15" height="15"><use href="#i-agy"/></svg></span>
-                    <span class="peer-name">小李</span>
+                    <span class="ico ico-agy" title="Antigravity"><svg width="16" height="16"><use href="#i-agy"/></svg></span>
+                    <div class="peer-meta">
+                      <span class="peer-name">琳琳 · 产品</span>
+                      <span class="peer-time">10 分钟前</span>
+                    </div>
                   </div>
-                  <span class="peer-tag">改版方案 + 草图</span>
+                  <span class="peer-tag">首页定稿 + 线框图</span>
                 </div>
 
                 <div class="peer-node">
                   <div class="peer-left">
-                    <span class="ico ico-doubao" title="豆包工作"><svg width="16" height="16"><use href="#i-doubao"/></svg></span>
-                    <span class="peer-name">小张</span>
+                    <span class="ico ico-doubao" title="豆包工作"><svg width="17" height="17"><use href="#i-doubao"/></svg></span>
+                    <div class="peer-meta">
+                      <span class="peer-name">小周 · 运营</span>
+                      <span class="peer-time">上周四</span>
+                    </div>
                   </div>
-                  <span class="peer-tag">运营恢复打法</span>
+                  <span class="peer-tag">限流拉回 3 倍曝光</span>
                 </div>
               </div>
             </div>
 
-            <!-- CENTER: Bridge or Wall -->
+            <!-- CENTER -->
             <div class="bridge-col">
-              <svg class="bridge-svg svg-after" viewBox="0 0 204 190" preserveAspectRatio="none" aria-hidden="true">
-                <path class="flow-line" d="M 0 30 C 52 30, 48 95, 102 95" />
-                <path class="flow-line" d="M 0 95 L 102 95" />
-                <path class="flow-line" d="M 0 160 C 52 160, 48 95, 102 95" />
-                <path class="flow-line" d="M 102 95 L 198 95" />
-                <polygon points="194,90 204,95 194,100" fill="#06aef0" />
+              <svg class="bridge-svg svg-after" viewBox="0 0 196 196" preserveAspectRatio="none" aria-hidden="true">
+                <path class="flow-line" d="M 0 32 C 50 32, 46 98, 98 98" />
+                <path class="flow-line" d="M 0 98 L 98 98" />
+                <path class="flow-line" d="M 0 164 C 50 164, 46 98, 98 98" />
+                <path class="flow-line" d="M 98 98 L 190 98" />
+                <polygon points="186,93 196,98 186,103" fill="#06aef0" />
               </svg>
 
-              <svg class="bridge-svg svg-before" viewBox="0 0 204 190" preserveAspectRatio="none" aria-hidden="true">
-                <path class="wall-line" d="M 0 30 L 66 30" />
-                <path class="wall-line" d="M 0 95 L 66 95" />
-                <path class="wall-line" d="M 0 160 L 66 160" />
-                <line x1="102" y1="12" x2="102" y2="178" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5" opacity="0.45" />
+              <svg class="bridge-svg svg-before" viewBox="0 0 196 196" preserveAspectRatio="none" aria-hidden="true">
+                <path class="wall-line" d="M 0 32 L 62 32" />
+                <path class="wall-line" d="M 0 98 L 62 98" />
+                <path class="wall-line" d="M 0 164 L 62 164" />
+                <line x1="98" y1="12" x2="98" y2="184" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5" opacity="0.45" />
               </svg>
 
               <div class="hub-pill">
@@ -763,24 +803,24 @@
               </div>
             </div>
 
-            <!-- RIGHT: Your AI -->
+            <!-- RIGHT: You taking over -->
             <div>
-              <div class="col-caption">你的 AI</div>
+              <div class="col-caption">今天轮到你接手</div>
               <div class="you-box">
                 <div class="you-head">
                   <span class="you-who">
-                    <span class="ico ico-sm ico-claude" title="Claude Code"><svg width="13" height="13"><use href="#i-claude"/></svg></span>
-                    你 · 任意工具
+                    <span class="ico ico-sm ico-cursor" title="Cursor"><svg width="12" height="12"><use href="#i-cursor"/></svg></span>
+                    你 · 打开自己的 AI
                   </span>
                   <span class="status-tag" id="you-status">已连通</span>
                 </div>
-                <div class="chat-q">“按小李方案改，避开小王的坑”</div>
+                <div class="chat-q">“按琳琳刚定稿的首页写，避开阿凯昨晚的 401 坑”</div>
                 <div class="chat-a" id="you-answer">
                   <div class="chat-chips">
-                    <span class="cite">✓ 小李草图</span>
-                    <span class="cite">✓ 小王排坑</span>
+                    <span class="cite">✓ 首页线框图.png</span>
+                    <span class="cite">✓ 阿凯 401 排错</span>
                   </div>
-                  <div class="chat-result">已获取全部上下文，直接开改 →</div>
+                  <div class="chat-result">已读到最新图与排错结论，开始写代码 →</div>
                 </div>
               </div>
             </div>
@@ -804,23 +844,60 @@
     <section class="screen-2" id="install">
       <div class="wrap">
         <div class="block-title">
-          <h2>文档与 Git 存不下这些</h2>
+          <h2>这些瞬间，文档和 Git 都存不下</h2>
         </div>
 
-        <div class="why-grid">
-          <article class="why-card">
-            <div class="why-top"><span class="why-num">01</span><h3>踩坑过程</h3></div>
-            <p>50 轮排错没人写进文档，AI 直接绕坑。</p>
+        <!-- 3 Real Workday Micro-Scenes -->
+        <div class="scene-grid">
+          <article class="scene-card">
+            <div class="scene-meta">
+              <span class="scene-actor">
+                <span class="ico ico-sm ico-codex"><svg width="12" height="12"><use href="#i-codex"/></svg></span>
+                后端排错 · 40 轮对话
+              </span>
+              <span class="scene-when">昨晚</span>
+            </div>
+            <div class="scene-bubble">“找到原因了，这个接口绝不能走缓存。”</div>
+            <div class="scene-handoff">
+              <span class="scene-handoff-left">
+                <span class="ico ico-sm ico-claude"><svg width="11" height="11"><use href="#i-claude"/></svg></span>
+                今天你踩到同错 → AI 直接绕坑
+              </span>
+            </div>
           </article>
 
-          <article class="why-card">
-            <div class="why-top"><span class="why-num">02</span><h3>跨端接力</h3></div>
-            <p>换人换电脑，一句话继承全部上下文。</p>
+          <article class="scene-card">
+            <div class="scene-meta">
+              <span class="scene-actor">
+                <span class="ico ico-sm ico-agy"><svg width="12" height="12"><use href="#i-agy"/></svg></span>
+                产品改版 · 刚出线框图
+              </span>
+              <span class="scene-when">10 分钟前</span>
+            </div>
+            <div class="scene-bubble">“搜索放右侧，这 20 处细节全按图改。”</div>
+            <div class="scene-handoff">
+              <span class="scene-handoff-left">
+                <span class="ico ico-sm ico-cursor"><svg width="11" height="11"><use href="#i-cursor"/></svg></span>
+                你切电脑接手 → 一句话直接开写
+              </span>
+            </div>
           </article>
 
-          <article class="why-card">
-            <div class="why-top"><span class="why-num">03</span><h3>零打扰查进度</h3></div>
-            <p>直接问自己的 AI，不用翻群拉人问。</p>
+          <article class="scene-card">
+            <div class="scene-meta">
+              <span class="scene-actor">
+                <span class="ico ico-sm ico-doubao"><svg width="12" height="12"><use href="#i-doubao"/></svg></span>
+                运营复盘 · 账号救回
+              </span>
+              <span class="scene-when">上周</span>
+            </div>
+            <div class="scene-bubble">“停投 24h 换双人封面，曝光回 4 万。”</div>
+            <div class="scene-handoff">
+              <span class="scene-handoff-left">
+                <span class="ico ico-sm ico-wb"><svg width="11" height="11"><use href="#i-wb"/></svg></span>
+                新人接新号 → 问 AI 直接抄作业
+              </span>
+            </div>
           </article>
         </div>
 
@@ -886,17 +963,17 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
 
     const AFTER_HTML = `
       <div class="chat-chips">
-        <span class="cite">✓ 小李草图</span>
-        <span class="cite">✓ 小王排坑</span>
+        <span class="cite">✓ 首页线框图.png</span>
+        <span class="cite">✓ 阿凯 401 排错</span>
       </div>
-      <div class="chat-result">已获取全部上下文，直接开改 →</div>`;
+      <div class="chat-result">已读到最新图与排错结论，开始写代码 →</div>`;
 
     const BEFORE_HTML = `
       <div class="chat-chips">
-        <span class="cite">✕ 无小李方案</span>
-        <span class="cite">✕ 无小王记录</span>
+        <span class="cite">✕ 看不到线框图</span>
+        <span class="cite">✕ 不知 401 原因</span>
       </div>
-      <div class="chat-result">什么都不知道，请发我聊天记录</div>`;
+      <div class="chat-result">不知道他们聊了啥，请翻群发我记录</div>`;
 
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
