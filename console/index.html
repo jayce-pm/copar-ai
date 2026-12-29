@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CoPar AI</title>
+    <style>
+      body { margin: 0; background: #f5f5f5; }
+      .bt { display: flex; height: 100vh; font: 13px -apple-system, system-ui, sans-serif; }
+      .bt i { display: block; height: 11px; border-radius: 4px; background: #e8e8ea; animation: bt-pulse 1.6s ease-in-out infinite; }
+      .bt-side { width: 184px; flex: none; box-sizing: border-box; padding: 14px 18px; border-right: 1px solid #e4e4e7; display: flex; flex-direction: column; gap: 22px; }
+      .bt-logo { display: flex; align-items: center; gap: 9px; margin-bottom: 6px; }
+      .bt-logo b { width: 28px; height: 28px; border-radius: 8px; background: #2563eb; }
+      .bt-main { flex: 1; min-width: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+      .bt-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+      .bt-card { background: #fff; border-radius: 8px; padding: 14px 16px; }
+      .bt-table { background: #fff; border-radius: 12px; overflow: hidden; }
+      .bt-head { height: 36px; background: #ededef; }
+      .bt-row { display: grid; grid-template-columns: 160px 1fr 140px 100px; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid #f0f0f1; }
+      @media (max-width: 767px) { .bt-side { display: none; } .bt-cards { grid-template-columns: repeat(2, 1fr); } .bt-row { grid-template-columns: 1fr 80px; } .bt-row > :nth-child(n+3) { display: none; } }
+      @keyframes bt-pulse { 50% { opacity: .55; } }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="bt" aria-busy="true" aria-label="正在加载">
+        <div class="bt-side">
+          <div class="bt-logo"><b></b><i style="width:64px"></i></div>
+          <i style="width:96px"></i>
+          <i style="width:96px"></i>
+          <i style="width:96px"></i>
+          <i style="width:96px"></i>
+        </div>
+        <div class="bt-main">
+          <i style="width:84px;height:14px"></i>
+          <div class="bt-table">
+            <div class="bt-head"></div>
+            <div class="bt-row"><i style="width:88px"></i><i style="width:60%"></i><i style="width:90px"></i><i style="width:56px"></i></div>
+            <div class="bt-row"><i style="width:76px"></i><i style="width:45%"></i><i style="width:90px"></i><i style="width:56px"></i></div>
+            <div class="bt-row"><i style="width:84px"></i><i style="width:52%"></i><i style="width:90px"></i><i style="width:56px"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
