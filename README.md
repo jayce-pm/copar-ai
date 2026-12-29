@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <a href="https://dadadazhou.github.io/copar-ai/"><img src="https://img.shields.io/badge/Website-CoPar%20AI-06aef0?style=flat-square" alt="Website" /></a>
+    <a href="https://jayce-pm.github.io/copar-ai/"><img src="https://img.shields.io/badge/Website-CoPar%20AI-06aef0?style=flat-square" alt="Website" /></a>
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 22+" />
     <img src="https://img.shields.io/badge/Protocol-MCP%20Streamable%20HTTP-2563eb?style=flat-square" alt="MCP Streamable HTTP" />
     <img src="https://img.shields.io/badge/Storage-Built--in%20SQLite-0f172a?style=flat-square" alt="SQLite" />
@@ -16,7 +16,7 @@
   </p>
 
   <p>
-    <a href="https://dadadazhou.github.io/copar-ai/">产品官网</a> ·
+    <a href="https://jayce-pm.github.io/copar-ai/">产品官网</a> ·
     <a href="#痛点场景">痛点场景</a> ·
     <a href="#产品架构">产品架构</a> ·
     <a href="#协作时序">协作时序</a> ·
@@ -124,7 +124,7 @@ sequenceDiagram
 ### 第 1 步：启动服务端
 
 ```bash
-git clone https://github.com/dadadazhou/copar-ai.git
+git clone https://github.com/jayce-pm/copar-ai.git
 cd copar-ai
 
 # 生产模式（自动创建本地 SQLite 与管理员密钥）

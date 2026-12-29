@@ -16,13 +16,13 @@
     "knowledge-base",
     "sqlite"
   ],
-  "homepage": "https://dadadazhou.github.io/copar-ai/",
+  "homepage": "https://jayce-pm.github.io/copar-ai/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dadadazhou/copar-ai.git"
+    "url": "https://github.com/jayce-pm/copar-ai.git"
   },
   "bugs": {
-    "url": "https://github.com/dadadazhou/copar-ai/issues"
+    "url": "https://github.com/jayce-pm/copar-ai/issues"
   },
   "license": "MIT",
   "type": "module",
