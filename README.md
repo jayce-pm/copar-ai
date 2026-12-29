@@ -1,142 +1,123 @@
 <div align="center">
-  <img src="./docs/copar-icon.svg" alt="CoPar AI Logo" width="76" height="76" />
+  <img src="./docs/copar-icon.svg" alt="CoPar AI Logo" width="72" height="72" />
   <h1>CoPar AI</h1>
-  <p><strong>同事聊过的，你的 AI 直接接着做</strong></p>
+  <p><strong>给全团队的 AI，装上同一个共享大脑</strong></p>
   <p>
-    跨设备、跨客户端的团队 AI Agent 上下文与项目文件共享 MCP 服务<br />
-    <em>Cross-Device &amp; Cross-Client Team AI Agent Context &amp; File Sharing MCP Server</em>
+    自动把团队成员各自在电脑里和 AI 聊过的过程、踩过的坑与产出文档沉淀为共享记忆。<br />
+    换人、换电脑、换 AI 工具，不用重新解释背景，让你的 AI 直接接着做。
   </p>
 
   <p>
     <a href="https://jayce-pm.github.io/copar-ai/"><img src="https://img.shields.io/badge/Website-CoPar%20AI-06aef0?style=flat-square" alt="Website" /></a>
     <img src="https://img.shields.io/badge/Node.js-%3E%3D22-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js 22+" />
-    <img src="https://img.shields.io/badge/Protocol-MCP%20Streamable%20HTTP-2563eb?style=flat-square" alt="MCP Streamable HTTP" />
-    <img src="https://img.shields.io/badge/Storage-Built--in%20SQLite-0f172a?style=flat-square" alt="SQLite" />
+    <img src="https://img.shields.io/badge/Protocol-MCP-2563eb?style=flat-square" alt="MCP" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b?style=flat-square" alt="MIT License" /></a>
   </p>
 
   <p>
     <a href="https://jayce-pm.github.io/copar-ai/">产品官网</a> ·
-    <a href="#痛点场景">痛点场景</a> ·
-    <a href="#产品架构">产品架构</a> ·
-    <a href="#协作时序">协作时序</a> ·
-    <a href="#3-步极简安装">3 步极简安装</a> ·
-    <a href="#内置-mcp-工具">MCP 工具</a>
+    <a href="#一句话看懂它是干啥的">它是干啥的</a> ·
+    <a href="#为什么必须用它">真实痛点</a> ·
+    <a href="#产品架构与协作流程">架构与时序</a> ·
+    <a href="#2-步极简安装">极简安装</a>
   </p>
 </div>
 
 ---
 
-**CoPar AI** 是一套轻量、自托管（Self-hosted）的 **MCP Server + 后台无感同步器 + 团队权限控制台**。它把分散在团队成员不同电脑、不同 AI 客户端里的**历史对话原文**与**最新项目文档/设计图**自动沉淀到受分组隔离的私有库中，让任何一位同组成员在自己的 AI 里按需检索、直读原话与设计图，无需手动复制粘贴，也不爆上下文窗口。
+## 一句话看懂它是干啥的
 
-> 支持主流本地 AI 客户端：**Codex** · **Claude Code** · **Antigravity** · **WorkBuddy** · **豆包工作** · **DSH** · **Cursor**
+现在团队里每个人都在用自己的 AI 工具干活（**Codex、Claude Code、Antigravity、WorkBuddy、豆包工作、DSH、Cursor**），但每个人的 AI 都是**失忆且孤立的**——同事昨天花 2 小时和 AI 讨论出来的方案、踩过的坑、跑通的方法，全锁在他自己电脑的聊天记录里，你的 AI 一点都不知道。
 
----
-
-## 痛点场景
-
-团队全面使用 AI Agent 协作后，真正的效率瓶颈往往不是模型不够强，而是**上下文碎裂**：
-
-| 真实痛点 | 传统做法 | 使用 CoPar AI 后 |
-| :--- | :--- | :--- |
-| **1. 跨设备 / 跨人记忆断层**<br/>同事昨天在另一台电脑和 AI 排过的坑、敲定的运营策略，今天你接手时你的 AI 一无所知 | 翻群聊、导出几百行记录手动粘贴，信息残缺还耗时 | 直接问你的 AI，自动定位同事的原始讨论并标注出处（成员 / 设备 / 时间） |
-| **2. 6 大客户端各自为战**<br/>研发用 Codex / Claude Code / Cursor，运营用 Antigravity / WorkBuddy / 豆包工作，数据锁死在本机 | 换一台电脑或换一个工具，一切从零重新解释 | 统一通过标准 **Streamable HTTP MCP** 接入，跨工具无缝接力 |
-| **3. 设计图与文档难同步，塞全文又爆窗**<br/>最新方案稿、PRD、设计图散落在同事电脑里；全量导入知识库又贵又失真 | 反复发文件、找「最终版_v3」，或依赖粗糙摘要导致细节失真 | **目录 → 搜索 → 原文与设计图**三步按需读取；图片本机自动压缩至 **≤ 200 KB** 且 AI 清晰可读 |
-| **4. 团队数据不能裸奔**<br/>产研组与运营组不能互相串数据，个人草稿与公司项目需要边界 | 要么彻底不共享，要么全员裸奔在一个公共库里 | 个人密钥绑定分组，支持一人多组；组长在控制台一键控制「组内公开 / 仅组长可见 / 隐藏」 |
+**CoPar AI 就是把全团队的 AI 记忆打通的工具：**
+1. **自动收集**：后台每 5 分钟静默把大家和 AI 的对话与相关项目文件同步到团队私有库（自动脱敏密钥、按部门分组隔离）。
+2. **直接调用**：当你需要接手或查询时，不用翻聊天记录、不用打断同事，直接问你自己的 AI，它会自动去翻同组同事的原始记录和最新文件，**直接接着干活**。
 
 ---
 
-## 核心特性
+## 为什么必须用它？
 
-- **原汁原味，按需召回**：不依赖有损二次改写，提问端自己的 AI 作为检索大脑，按需拉取原始对话上下文与前后邻近轮次。
-- **项目文件 & 设计图直读**：仅同步上下文白名单内的文档、代码、表格与设计图（自动拦截视频、音频、压缩包与大二进制）；单文件上限 20 MB，**光栅图片上传前在本机自动压缩至 ≤ 200 KB**，既省存储又不影响多模态 AI 读图细节。
-- **无感自动增量同步**：安装后自动同步近 7 天活跃项目并提取真实会话标题与摘要；后台每 **5 分钟**静默增量同步，也支持在对话中随时触发手动同步。
-- **零外部依赖部署**：服务端仅需 **Node.js ≥ 22**，直接使用原生 HTTP 与内置 `node:sqlite`，无需部署 PostgreSQL、Redis 或向量数据库。
-- **全链路隐私与安全**：同步与读取双重自动脱敏（API Key / Token / 私钥自动替换为 `[REDACTED]`），所有检索与访问记录在控制台可追溯。
+代码可以放 Git，正式文档可以放飞书/Notion，设计稿可以放 Figma——**但下面 3 件事，传统工具根本解决不了：**
+
+### 1. AI 对话里的「试错过程和隐性经验」，没人会写成文档
+同事为了解决一个线上怪问题或跑通一套投放打法，和 AI 来回聊了 50 轮、踩了 8 个坑才找到唯一正解。代码里只有最终那 5 行结果，文档里更不会记录那 8 个坑。下次你遇到类似问题，你的 AI 只能从零开始把 8 个坑再踩一遍。
+> **用 CoPar AI**：后台无感记住全过程，你的 AI 自动读到同事的踩坑记录，直接绕坑走。
+
+### 2. 同一件事换人 / 换电脑 / 换 AI 工具接手，上下文瞬间清零
+产品或同事刚在 A 电脑用 Antigravity / 豆包工作和 AI 逐条敲定了 20 多条改版细节，轮到你在 B 电脑打开 Codex / Claude Code 接着做（或者你自己从公司 Mac 换回家里 Windows）。手动复制几十页对话既麻烦又容易漏细节，直接全塞给 AI 还会爆上下文窗口。
+> **用 CoPar AI**：直接对你的 AI 说「按同事刚聊定的最新方案接着改」，AI 按需拉取原话与最新附件，无缝接力。
+
+### 3. 新人上手 / 跨人查进展，不用到处打断同事对齐
+「这个账号上次限流是怎么救回来的？」「XX 项目目前聊到哪一步了？」过去只能满群翻记录、或者发消息打断当事人等回复。
+> **用 CoPar AI**：直接问自己的 AI，按同组权限实时查到原始记录并标注出处（谁、哪天、在哪聊的），零打扰复用全队经验。
 
 ---
 
-## 产品架构
+## 产品架构与协作流程
+
+### 产品架构图
 
 ```mermaid
 flowchart LR
-    subgraph ClientA["成员端（任意电脑 · 多客户端）"]
-        A1["Codex / Claude Code / Antigravity<br/>WorkBuddy / 豆包工作 / DSH / Cursor"]
-        A2["本地无感同步器<br/>提取标题摘要 · 密钥脱敏<br/>白名单文件 · 图片本地压至 ≤200KB"]
-        A1 --> A2
+    subgraph Team["团队成员的电脑（各自用顺手的 AI）"]
+        M1["同事 A · Codex / Claude Code"]
+        M2["同事 B · Antigravity / WorkBuddy"]
+        M3["同事 C · 豆包工作 / DSH / Cursor"]
     end
 
-    subgraph Server["CoPar AI 服务端（单进程 Node 22+）"]
-        S1["Streamable HTTP MCP 网关<br/>个人密钥鉴权 · 多分组隔离"]
-        S2[("SQLite 对话与目录索引<br/>FTS 全文检索 · 会话元数据")]
-        S3[("内容寻址文件仓<br/>SHA-256 去重 · 版本保留")]
-        S4["HeroUI 组长控制台<br/>成员密钥 · 公开/隐藏开关 · 审计日志"]
-        S1 --- S2
-        S1 --- S3
-        S4 --- S2
+    subgraph Cloud["CoPar AI 团队共享记忆（私有部署）"]
+        direction TB
+        Sync["自动沉淀<br/>每 5 分钟静默增量 · 密钥脱敏<br/>仅同步上下文文件 · 图片压至 ≤200KB"]
+        ACL["分组权限隔离<br/>个人密钥绑定部门 · 组长控制公开/隐藏"]
+        Store[("共享记忆库<br/>原始对话 + 项目文档与设计图")]
+        Sync --> Store
+        ACL --- Store
     end
 
-    subgraph ClientB["协作同事端（跨设备 · 跨客户端）"]
-        B1["任意 AI 客户端"]
-        B2["3 步按需接力<br/>1. 浏览项目目录<br/>2. 搜索关键词定位<br/>3. 直读原文与设计图"]
-        B1 --- B2
+    subgraph Ask["需要接手的你（任意电脑 · 任意 AI）"]
+        You["像平时一样自然提问<br/>AI 按需直读原话与设计图，直接接着做"]
     end
 
-    A2 -- "每 5 分钟静默增量推送<br/>HTTPS + Bearer Key" --> S1
-    S1 -- "按组权限实时返回<br/>原话文本 + 原生 MCP Image" --> B1
+    M1 & M2 & M3 -- "后台自动同步" --> Sync
+    Store -- "按组权限实时召回" --> You
 ```
 
----
-
-## 协作时序
+### 产品协作时序图
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor MemberA as 同事 A（本地 AI 客户端）
-    participant Sync as 本地同步器（每 5 分钟）
-    participant Server as CoPar AI 服务端
-    actor Leader as 组长（Web 控制台）
-    actor MemberB as 同事 B（另一台电脑的 AI）
+    actor A as 同事 A 的 AI
+    participant C as CoPar AI 共享记忆库
+    actor L as 组长（Web 控制台）
+    actor B as 同事 B 的 AI
 
-    Note over MemberA,Server: 阶段一：无感沉淀（对话 + 上下文文件）
-    MemberA->>Sync: 日常对话并产出方案文档 / 设计图
-    Sync->>Sync: 提取真实标题与摘要、密钥脱敏、图片压至 ≤200KB
-    Sync->>Server: 增量上传新增轮次与白名单文件（SHA-256 去重）
-
-    Note over Leader,Server: 阶段二：分组隔离与权限治理
-    Leader->>Server: 分配成员个人密钥与分组，一键设置项目「公开 / 仅组长 / 隐藏」
-
-    Note over Server,MemberB: 阶段三：跨设备自然提问，直接接着做
-    MemberB->>Server: 1. copar_sessions / copar_search（定位同组项目与轮次）
-    Server-->>MemberB: 返回权限内的项目目录与命中预览
-    MemberB->>Server: 2. copar_read / copar_files / copar_read_file
-    Server-->>MemberB: 返回原始对话全文 & 原生多模态设计图（附成员/设备/时间出处）
-    MemberB->>MemberB: 3. 基于准确上下文直接继续编码或产出方案
+    A->>C: 1. 日常干活，后台每 5 分钟自动同步新增对话与相关文档/图片
+    L->>C: 2. 分配分组密钥，按需控制哪些项目「组内公开 / 仅组长可见 / 隐藏」
+    B->>C: 3. 同事 B 自然提问，AI 自动检索同组记忆目录与关键词
+    C-->>B: 4. 返回未经失真改写的原始对话与高清图片（标注成员与时间出处）
+    B->>B: 5. 无需反复解释背景，直接基于准确上下文继续执行
 ```
 
 ---
 
-## 3 步极简安装
+## 2 步极简安装
 
-> 唯一环境要求：**Node.js ≥ 22**。核心服务端与客户端同步脚本均**零第三方依赖**。
+> 唯一依赖：**Node.js ≥ 22**。服务端内置 SQLite，无需安装数据库，2 分钟即可私有部署。
 
-### 第 1 步：启动服务端
+### 第 1 步：启动团队服务端
 
 ```bash
 git clone https://github.com/jayce-pm/copar-ai.git
 cd copar-ai
-
-# 生产模式（自动创建本地 SQLite 与管理员密钥）
-PUBLIC_URL="https://your-domain.com" PORT=4318 node server.mjs
+PUBLIC_URL="https://your-domain.com" node server.mjs
 ```
 
-> 想先本地快速预览控制台？运行 `node demo.mjs`，浏览器打开 `http://127.0.0.1:4317` 即可体验内置演示数据。
+> 想先本地体验控制台？运行 `node demo.mjs`，打开 `http://127.0.0.1:4317` 即可预览。
 
-### 第 2 步：在控制台复制密钥，成员一行安装
+### 第 2 步：成员一行命令接入（自动配好所有 AI 客户端）
 
-1. 浏览器打开你的服务地址，用管理员密钥登录 **CoPar AI 控制台**，创建分组并添加成员。
-2. 点击成员右侧的 **「复制安装指令」**，直接发给同事的 AI 客户端（或在终端执行一行命令）：
+组长打开控制台网页 → 添加成员 → 复制专属密钥，成员在终端执行**一行命令**即可完成全部配置（自动识别本机已装的 Codex / Claude Code / Antigravity / WorkBuddy / DSH / Cursor，并开启每 5 分钟后台静默同步）：
 
 ```bash
 # macOS / Linux
@@ -148,68 +129,25 @@ curl -fsSL "https://your-domain.com/setup.sh?key=<个人密钥>" | bash
 irm "https://your-domain.com/setup.ps1?key=<个人密钥>" | iex
 ```
 
-这一行命令会自动完成所有配置：
-- 自动检测并写入本机已安装的 **Codex / Claude Code / Antigravity / WorkBuddy / DSH / Cursor** MCP 配置（存在旧配置时安全覆盖，不破坏其他 MCP）
-- 立即同步近 7 天活跃项目与上下文文件
-- 注册每 **5 分钟**静默后台增量同步（macOS `launchd` / Linux `crontab` / Windows `schtasks`）
+> **豆包工作**：打开「工作」模式 →「技能·连接器」→「新建自定义连接器」，类型选 `HTTP`，填入 `https://your-domain.com/mcp?key=<个人密钥>`。
 
-> **豆包工作（桌面端）**：在「工作」模式 →「技能·连接器」→「新建自定义连接器」中，传输类型选 `HTTP`，填入 `https://your-domain.com/mcp?key=<个人密钥>` 即可。
-
-### 第 3 步：像平时一样直接提问
-
-重启或刷新客户端后，不需要记任何特殊命令，直接对你的 AI 说：
-
-> *“帮我查一下同事昨天关于首页改版的讨论和最新设计图，按那个方案接着改。”*
+完成后重启客户端，像平时一样直接问你的 AI 即可，不需要记任何特殊指令。
 
 ---
 
-## 内置 MCP 工具
+## 核心保障
 
-CoPar AI 通过标准 Streamable HTTP（`/mcp`）向客户端暴露 5 个高内聚工具：
-
-| 工具名 | 作用 | 典型触发时机 |
-| :--- | :--- | :--- |
-| `copar_sessions` | 浏览当前权限下全队同步的项目与会话目录 | 想了解团队做过哪些项目、某成员最近在忙什么 |
-| `copar_search` | 按关键词、成员、项目或动作对象全文检索 | 精确查找某个功能、接口、账号、报错或方案 |
-| `copar_read` | 按 `sessionId` 或 `id` 拉取原始未改写对话全文 | 定位目标后精读完整上下文，不依赖二手摘要 |
-| `copar_files` | 列出项目已同步的上下文文件列表（含历史版本） | 查找最新 PRD、配置、代码片段或设计图 |
-| `copar_read_file` | 读取完整文本文件，或以原生 MCP `image` 返回设计图 | 让多模态 AI 直接看同事的设计图或文档全文 |
-
----
-
-## 常用配置（环境变量）
-
-| 变量名 | 默认值 | 说明 |
-| :--- | :--- | :--- |
-| `PORT` | `4318` | 服务监听端口 |
-| `HOST` | `0.0.0.0` | 服务监听地址 |
-| `PUBLIC_URL` | *(空)* | 对外访问根地址（用于生成一键安装链接与 `/install.md`） |
-| `RELAY_DB` | `copar.sqlite` | SQLite 数据文件路径（同目录 `files/` 存储去重文件） |
-| `ADMIN_NAME` | `Admin` | 初始超级管理员显示名 |
-| `ADMIN_KEY` | *(自动生成)* | 指定初始管理员密钥（`cpk_...`） |
-| `MAX_FILE_MB` | `20` | 单文件上传大小上限（MB） |
-
----
-
-## 开发与测试
-
-```bash
-# 安装测试与控制台构建依赖（仅开发/跑测试需要）
-npm install
-
-# 运行核心单元测试（鉴权、分组隔离、脱敏、文件白名单与 MCP 协议）
-npm test
-
-# 重新构建 HeroUI v3 控制台前端
-npm --prefix console install && npm run build:console
-```
+| 维度 | 做法 |
+| :--- | :--- |
+| **不失真、不爆窗** | 不靠二手压缩总结；AI 先查目录与关键词，再按需直读原话，精准省 Token |
+| **只存有用上下文** | 自动拦截视频、音频与无用大包；项目图片本机自动压缩至 **≤ 200 KB** 且 AI 清晰可读 |
+| **安全与权限边界** | 产研/运营等分组天然隔离（支持一人多组），组长一键控制公开或隐藏，API Key 全链路自动脱敏 |
+| **私有自托管** | 单进程 Node 22 + 本地 SQLite，数据 100% 留在团队自己的服务器 |
 
 ---
 
 ## 开源协议
 
-基于 [MIT License](./LICENSE) 开源。
+[MIT License](./LICENSE)
 
----
-
-<sub>Keywords: CoPar AI, MCP Server, Model Context Protocol, Streamable HTTP MCP, AI Agent Context Sharing, Team Knowledge Base, Cross-Device Memory, Codex MCP, Claude Code MCP, Antigravity MCP, WorkBuddy, Cursor MCP, Self-Hosted SQLite.</sub>
+<sub>SEO: CoPar AI, AI Agent 共享记忆, 团队 AI 上下文共享, 跨设备 AI 协作, MCP Server, Codex MCP, Claude Code MCP, Antigravity, WorkBuddy, 豆包工作, Cursor MCP, Self-Hosted Team AI Memory.</sub>
