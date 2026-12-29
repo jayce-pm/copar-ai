@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CoPar AI — 给全团队的 AI 装上同一个共享大脑</title>
-  <meta name="description" content="CoPar AI 自动把团队成员各自在电脑里和 AI 聊过的过程、踩过的坑与产出文档沉淀为共享记忆。换人、换电脑、换 AI 工具，不用重新解释，让你的 AI 直接接着做。" />
-  <meta name="keywords" content="CoPar AI, 团队 AI 共享记忆, AI Agent 上下文共享, MCP Server, Codex, Claude Code, Antigravity, WorkBuddy, 豆包工作, Cursor" />
+  <title>CoPar AI — 给全团队的 AI 装上同一个大脑</title>
+  <meta name="description" content="CoPar AI：给全团队的 AI 装上同一个大脑。同事和 AI 聊过的，你的 AI 直接接着做。支持 Codex、Claude Code、Antigravity、WorkBuddy、豆包工作、DSH、Cursor。" />
+  <meta name="keywords" content="CoPar AI, 团队 AI 共享记忆, AI Agent 上下文共享, MCP Server, Codex, Claude Code, Antigravity, WorkBuddy, 豆包工作, DSH, Cursor" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="CoPar AI — 给全团队的 AI 装上同一个共享大脑" />
-  <meta property="og:description" content="平时各自用各自的 AI 干活，聊完就散了。CoPar AI 打通全队 AI 记忆，换人、换电脑、换工具直接接着做。" />
+  <meta property="og:title" content="CoPar AI — 给全团队的 AI 装上同一个大脑" />
+  <meta property="og:description" content="同事和 AI 聊过的，你的 AI 直接接着做。" />
   <meta property="og:url" content="https://jayce-pm.github.io/copar-ai/" />
   <link rel="icon" type="image/svg+xml" href="./copar-icon.svg" />
   <style>
@@ -17,7 +17,7 @@
       --surface: #f8fafc;
       --ink: #0a0f1d;
       --muted: #526074;
-      --soft: #7c8aa0;
+      --soft: #8795a8;
       --line: rgba(15, 23, 42, 0.08);
       --line-strong: rgba(15, 23, 42, 0.14);
       --cyan: #06aef0;
@@ -26,7 +26,7 @@
       --green: #10b981;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-      --max-w: 1100px;
+      --max-w: 1020px;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -36,7 +36,7 @@
       font-family: var(--font-sans);
       color: var(--ink);
       background: var(--bg);
-      line-height: 1.55;
+      line-height: 1.5;
       overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
@@ -49,25 +49,20 @@
       padding: 0 24px;
     }
 
-    /* Minimal Top Bar */
+    /* Top Bar */
     .nav {
       position: sticky;
       top: 0;
       z-index: 40;
-      height: 60px;
+      height: 58px;
       display: flex;
       align-items: center;
-      background: rgba(255, 255, 255, 0.84);
+      background: rgba(255, 255, 255, 0.86);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
     }
-    .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; }
     .brand {
       display: inline-flex;
       align-items: center;
@@ -77,46 +72,51 @@
       letter-spacing: -0.02em;
     }
     .brand svg { width: 24px; height: 24px; display: block; }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .nav-right { display: flex; align-items: center; gap: 10px; }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      height: 36px;
+      height: 34px;
       padding: 0 15px;
       border-radius: 999px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       border: 1px solid transparent;
       transition: all 0.18s ease;
       white-space: nowrap;
     }
-    .btn-dark {
-      background: var(--ink);
-      color: #fff;
-    }
-    .btn-dark:hover { background: #1e293b; transform: translateY(-1px); }
-    .btn-line {
-      background: #fff;
-      color: var(--ink);
-      border-color: var(--line-strong);
-    }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-dark:hover { background: #1e293b; }
+    .btn-line { background: #fff; color: var(--ink); border-color: var(--line-strong); }
     .btn-line:hover { background: var(--surface); }
 
-    /* =========================================
-       SCREEN 1: 3-SECOND UNDERSTANDING + VISUAL
-       ========================================= */
+    /* Brand Icon Badge */
+    .ico {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ico-sm { width: 20px; height: 20px; border-radius: 6px; }
+    .ico-codex { background: #f4f4f5; }
+    .ico-claude { background: #fdf3ef; }
+    .ico-agy { background: #f4f4f5; }
+    .ico-wb { background: #eef5ff; }
+    .ico-doubao { background: #edf6ff; }
+    .ico-dsh { background: #ecfeff; }
+    .ico-cursor { background: #f1f5f9; }
+
+    /* SCREEN 1 */
     .screen-1 {
       position: relative;
-      padding: 44px 0 48px;
+      padding: 46px 0 42px;
       background:
-        radial-gradient(55% 45% at 50% -12%, rgba(6, 174, 240, 0.13), transparent 72%),
+        radial-gradient(55% 45% at 50% -14%, rgba(6, 174, 240, 0.13), transparent 72%),
         linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border-bottom: 1px solid var(--line);
     }
@@ -125,8 +125,8 @@
       position: absolute;
       inset: 0;
       background-image:
-        linear-gradient(to right, rgba(15, 23, 42, 0.028) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 23, 42, 0.028) 1px, transparent 1px);
+        linear-gradient(to right, rgba(15, 23, 42, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.025) 1px, transparent 1px);
       background-size: 44px 44px;
       mask-image: linear-gradient(180deg, rgba(0,0,0,0.8), transparent 95%);
       -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.8), transparent 95%);
@@ -134,17 +134,13 @@
     }
     .screen-1 .wrap { position: relative; }
 
-    .hero-head {
-      text-align: center;
-      max-width: 780px;
-      margin: 0 auto 28px;
-    }
+    .hero-head { text-align: center; margin: 0 auto 24px; }
     .hero-head h1 {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: clamp(32px, 4.6vw, 52px);
       font-weight: 800;
       letter-spacing: -0.036em;
-      line-height: 1.14;
+      line-height: 1.12;
     }
     .hero-head h1 .grad {
       background: linear-gradient(115deg, #0284c7 0%, #06aef0 50%, #2563eb 100%);
@@ -153,21 +149,14 @@
       color: transparent;
     }
     .hero-lead {
-      margin: 0 auto 20px;
-      max-width: 740px;
-      font-size: clamp(15px, 1.55vw, 16.5px);
+      margin: 0;
+      font-size: clamp(16px, 1.8vw, 18.5px);
       color: var(--muted);
-      line-height: 1.65;
+      font-weight: 500;
     }
-    .hero-lead strong { color: var(--ink); font-weight: 600; }
 
-    /* Mode Switcher: Before vs After */
-    .compare-bar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 18px;
-    }
+    /* Mode Switcher */
+    .compare-bar { display: flex; justify-content: center; margin-bottom: 18px; }
     .seg {
       display: inline-flex;
       padding: 4px;
@@ -179,9 +168,9 @@
     .seg-btn {
       border: none;
       background: transparent;
-      padding: 7px 18px;
+      padding: 6px 18px;
       border-radius: 999px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--muted);
       display: inline-flex;
@@ -189,11 +178,7 @@
       gap: 7px;
       transition: all 0.2s ease;
     }
-    .seg-btn .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
+    .seg-btn .dot { width: 7px; height: 7px; border-radius: 50%; }
     .seg-btn[data-mode="after"] .dot { background: var(--cyan); }
     .seg-btn[data-mode="before"] .dot { background: var(--red); }
     .seg-btn.active {
@@ -202,101 +187,65 @@
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.09);
     }
 
-    /* Visual Concept Canvas (Crystal-Clear Diagram) */
+    /* Visual Concept Card */
     .visual-card {
       background: #ffffff;
       border: 1px solid var(--line-strong);
       border-radius: 22px;
-      padding: 28px 30px;
-      box-shadow: 0 24px 56px -24px rgba(15, 23, 42, 0.14);
-      position: relative;
-      overflow: hidden;
+      padding: 26px 32px;
+      box-shadow: 0 22px 50px -24px rgba(15, 23, 42, 0.13);
     }
     .visual-grid {
       display: grid;
-      grid-template-columns: 1.04fr 196px 1.12fr;
+      grid-template-columns: 0.92fr 204px 1.08fr;
       align-items: center;
-      gap: 0;
     }
-
-    /* Left: Teammates working with their own AIs */
     .col-caption {
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.04em;
       color: var(--soft);
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      margin-bottom: 10px;
+      letter-spacing: 0.04em;
     }
-    .peer-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+
+    .peer-stack { display: flex; flex-direction: column; gap: 10px; }
     .peer-node {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-radius: 14px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 13px;
       background: var(--surface);
       border: 1px solid var(--line);
-      transition: all 0.25s ease;
     }
-    .peer-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
+    .peer-left {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      flex-shrink: 0;
+      gap: 10px;
+      min-width: 0;
     }
-    .av-1 { background: #2563eb; }
-    .av-2 { background: #0891b2; }
-    .av-3 { background: #4f46e5; }
-
-    .peer-body { min-width: 0; flex: 1; }
-    .peer-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 2px;
-    }
-    .peer-name { font-size: 13px; font-weight: 700; color: var(--ink); }
-    .peer-tool {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--soft);
-      background: #fff;
-      border: 1px solid var(--line);
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-    .peer-desc {
-      font-size: 12.5px;
+    .peer-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
+    .peer-tag {
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
+      background: #ffffff;
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: 999px;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    /* Center: Visual Bridge / Broken Wall */
+    /* Center Bridge */
     .bridge-col {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       position: relative;
-      padding: 0 8px;
       height: 100%;
-      min-height: 210px;
+      min-height: 184px;
     }
     .bridge-svg {
       position: absolute;
@@ -312,15 +261,13 @@
       stroke-dasharray: 5 5;
       animation: dashFlow 1.4s linear infinite;
     }
-    @keyframes dashFlow {
-      to { stroke-dashoffset: -20; }
-    }
+    @keyframes dashFlow { to { stroke-dashoffset: -20; } }
     .wall-line {
       fill: none;
       stroke: #ef4444;
       stroke-width: 2;
       stroke-dasharray: 4 4;
-      opacity: 0.55;
+      opacity: 0.5;
     }
 
     .hub-pill {
@@ -330,17 +277,15 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 14px 12px 12px;
-      border-radius: 18px;
+      padding: 13px 14px 11px;
+      border-radius: 16px;
       background: #ffffff;
       border: 1.5px solid rgba(6, 174, 240, 0.45);
-      box-shadow: 0 12px 30px -10px rgba(6, 174, 240, 0.35);
-      width: 142px;
-      transition: all 0.25s ease;
+      box-shadow: 0 12px 28px -10px rgba(6, 174, 240, 0.35);
+      width: 118px;
     }
-    .hub-pill svg { width: 30px; height: 30px; margin-bottom: 6px; }
-    .hub-title { font-size: 12.5px; font-weight: 800; color: var(--ink); line-height: 1.25; }
-    .hub-sub { font-size: 11px; color: #0284c7; margin-top: 3px; font-weight: 600; }
+    .hub-pill svg { width: 28px; height: 28px; margin-bottom: 5px; }
+    .hub-title { font-size: 13px; font-weight: 800; color: var(--ink); }
 
     .wall-pill {
       position: relative;
@@ -349,27 +294,26 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 14px 12px;
-      border-radius: 18px;
+      padding: 13px 14px;
+      border-radius: 16px;
       background: #fef2f2;
       border: 1.5px dashed rgba(239, 68, 68, 0.45);
-      width: 142px;
+      width: 118px;
     }
     .wall-pill .x-icon {
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: #fee2e2;
       color: #dc2626;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     .wall-pill .hub-title { color: #991b1b; }
-    .wall-pill .hub-sub { color: #dc2626; }
 
     /* Right: Your AI */
     .you-box {
@@ -377,7 +321,6 @@
       border: 1.5px solid rgba(6, 174, 240, 0.3);
       background: linear-gradient(180deg, #f8fdff 0%, #ffffff 100%);
       padding: 16px 18px;
-      transition: all 0.25s ease;
     }
     .you-head {
       display: flex;
@@ -386,11 +329,11 @@
       margin-bottom: 12px;
     }
     .you-who {
-      font-size: 13px;
-      font-weight: 700;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 700;
     }
     .status-tag {
       font-size: 11px;
@@ -403,159 +346,143 @@
     .chat-q {
       background: #ffffff;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 10px 13px;
+      border-radius: 11px;
+      padding: 9px 13px;
       font-size: 13.5px;
-      font-weight: 500;
-      color: var(--ink);
+      font-weight: 600;
       margin-bottom: 10px;
     }
     .chat-a {
       background: #eef9ff;
       border: 1px solid rgba(6, 174, 240, 0.24);
-      border-radius: 12px;
+      border-radius: 11px;
       padding: 12px 13px;
-      font-size: 13.5px;
-      color: #0c4a6e;
-      line-height: 1.55;
     }
-    .chat-a-meta {
-      margin-top: 8px;
+    .chat-chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      margin-bottom: 8px;
     }
     .cite {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 6px;
+      padding: 3px 9px;
+      border-radius: 7px;
       background: #ffffff;
       color: #0369a1;
       border: 1px solid rgba(6, 174, 240, 0.25);
     }
+    .chat-result {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0c4a6e;
+    }
 
-    /* Before Mode State */
+    /* Before Mode */
     .visual-card.is-before .hub-pill { display: none; }
     .visual-card.is-before .wall-pill { display: flex; }
     .visual-card.is-before .svg-after { display: none; }
     .visual-card.is-before .svg-before { display: block; }
     .visual-card:not(.is-before) .svg-before { display: none; }
-
     .visual-card.is-before .you-box {
       border-color: rgba(239, 68, 68, 0.28);
       background: linear-gradient(180deg, #fffafa 0%, #ffffff 100%);
     }
-    .visual-card.is-before .status-tag {
-      background: rgba(239, 68, 68, 0.1);
-      color: #dc2626;
-    }
-    .visual-card.is-before .chat-a {
-      background: #fef2f2;
-      border-color: rgba(239, 68, 68, 0.2);
-      color: #7f1d1d;
-    }
-    .visual-card.is-before .cite {
-      color: #b91c1c;
-      border-color: rgba(239, 68, 68, 0.25);
-    }
+    .visual-card.is-before .status-tag { background: rgba(239, 68, 68, 0.1); color: #dc2626; }
+    .visual-card.is-before .chat-a { background: #fef2f2; border-color: rgba(239, 68, 68, 0.2); }
+    .visual-card.is-before .cite { color: #b91c1c; border-color: rgba(239, 68, 68, 0.25); }
+    .visual-card.is-before .chat-result { color: #991b1b; }
 
-    /* Supported clients strip under visual */
-    .clients-foot {
+    /* Supported AI Client Icon Bar */
+    .clients-bar {
       margin-top: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 8px 18px;
-      font-size: 12.5px;
-      color: var(--soft);
+      gap: 8px;
     }
-    .clients-foot b {
-      color: var(--muted);
+    .client-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px 5px 6px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      font-size: 12.5px;
       font-weight: 600;
+      color: #334155;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
-    /* =========================================
-       SCREEN 2: 3 REAL SCENARIOS + 2-STEP INSTALL
-       ========================================= */
-    .screen-2 {
-      padding: 56px 0 40px;
-      background: #ffffff;
-    }
+    /* SCREEN 2 */
+    .screen-2 { padding: 44px 0 34px; background: #ffffff; }
     .block-title {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 14px;
     }
     .block-title h2 {
       margin: 0;
-      font-size: clamp(22px, 2.5vw, 28px);
+      font-size: clamp(20px, 2.2vw, 23px);
       font-weight: 800;
-      letter-spacing: -0.028em;
+      letter-spacing: -0.025em;
     }
-    .block-title span {
-      font-size: 13.5px;
-      color: var(--soft);
-    }
+    .block-title span { font-size: 12.5px; color: var(--soft); }
 
-    /* 3 Irreplaceable Scenarios */
     .why-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-      margin-bottom: 44px;
+      gap: 14px;
+      margin-bottom: 34px;
     }
     .why-card {
-      padding: 20px 22px;
-      border-radius: 16px;
+      padding: 16px 18px;
+      border-radius: 14px;
       background: var(--surface);
       border: 1px solid var(--line);
+    }
+    .why-top {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 8px;
+      margin-bottom: 5px;
     }
     .why-num {
       font-family: var(--font-mono);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       color: #0284c7;
+      background: rgba(6, 174, 240, 0.12);
+      padding: 2px 7px;
+      border-radius: 6px;
     }
-    .why-card h3 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-    .why-card p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--muted);
-      line-height: 1.6;
-    }
+    .why-card h3 { margin: 0; font-size: 15px; font-weight: 700; }
+    .why-card p { margin: 0; font-size: 13px; color: var(--muted); }
 
-    /* Dark Compact Install Box */
+    /* Install Band */
     .install-band {
       background: #0b1120;
       color: #f8fafc;
-      border-radius: 22px;
-      padding: 28px 30px;
+      border-radius: 20px;
+      padding: 20px 22px;
       display: grid;
-      grid-template-columns: 1fr 1.2fr;
-      gap: 24px;
-      align-items: stretch;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 16px;
     }
     .install-step {
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 14px;
-      padding: 18px 20px;
+      border-radius: 13px;
+      padding: 15px 17px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
       min-width: 0;
     }
     .install-head {
@@ -566,33 +493,28 @@
     }
     .install-head h3 {
       margin: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       gap: 8px;
     }
     .step-badge {
-      width: 22px;
-      height: 22px;
+      width: 20px;
+      height: 20px;
       border-radius: 6px;
       background: var(--cyan);
       color: #04131d;
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
-    .install-step p {
-      margin: 0;
-      font-size: 13px;
-      color: #94a3b8;
-    }
     .os-tabs {
       display: inline-flex;
-      gap: 4px;
+      gap: 3px;
       background: rgba(255, 255, 255, 0.07);
       padding: 2px;
       border-radius: 7px;
@@ -601,9 +523,9 @@
       border: none;
       background: transparent;
       color: #94a3b8;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 5px;
     }
     .os-tab.active { background: #ffffff; color: #0b1120; }
@@ -612,8 +534,8 @@
       margin-top: auto;
       background: #020617;
       border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 10px;
-      padding: 10px 10px 10px 13px;
+      border-radius: 9px;
+      padding: 10px 10px 10px 12px;
       font-family: var(--font-mono);
       font-size: 11.5px;
       color: #e2e8f0;
@@ -625,16 +547,16 @@
     .cmd-box code {
       white-space: pre;
       display: block;
-      line-height: 1.6;
+      line-height: 1.55;
       overflow-x: auto;
       flex: 1;
       min-width: 0;
     }
     .copy-btn {
       flex-shrink: 0;
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.07);
       color: #cbd5e1;
@@ -644,46 +566,34 @@
     }
     .copy-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
 
-    /* Compact Guarantees + Footer */
+    /* Footer */
     .trust-row {
-      margin-top: 20px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px 20px;
-      padding: 16px 0 0;
-      border-top: 1px solid var(--line);
+      gap: 10px 18px;
       font-size: 12.5px;
       color: var(--soft);
     }
-    .trust-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 18px;
-    }
-    .trust-tags span::before {
-      content: "✓ ";
-      color: var(--cyan);
-      font-weight: 700;
-    }
-    .foot-links {
-      display: flex;
-      gap: 16px;
-      font-weight: 500;
-    }
+    .trust-tags { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+    .trust-tags span::before { content: "✓ "; color: var(--cyan); font-weight: 700; }
+    .foot-links { display: flex; gap: 16px; font-weight: 500; }
     .foot-links a:hover { color: var(--ink); }
 
     .toast {
       position: fixed;
-      bottom: 22px;
+      bottom: 20px;
       left: 50%;
-      transform: translateX(-50%) translateY(14px);
+      transform: translateX(-50%) translateY(12px);
       background: var(--ink);
       color: #fff;
-      padding: 9px 16px;
+      padding: 8px 16px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
@@ -692,21 +602,66 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 920px) {
-      .visual-grid { grid-template-columns: 1fr; gap: 16px; }
-      .bridge-col { min-height: 92px; padding: 8px 0; }
+    @media (max-width: 880px) {
+      .visual-grid { grid-template-columns: 1fr; gap: 14px; }
+      .bridge-col { min-height: 82px; }
       .bridge-svg { display: none !important; }
       .why-grid, .install-band { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
-      .screen-1 { padding: 32px 0 36px; }
-      .visual-card { padding: 18px; }
-      .install-band { padding: 18px; }
+      .screen-1 { padding: 30px 0; }
+      .visual-card, .install-band { padding: 18px; }
       .nav-right .btn-line { display: none; }
     }
   </style>
 </head>
 <body>
+  <!-- Reusable Brand SVG Sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="agy-grad" x1="3" y1="20" x2="21" y2="4" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#4285F4"/>
+        <stop offset="40%" stop-color="#34A853"/>
+        <stop offset="72%" stop-color="#FBBC04"/>
+        <stop offset="100%" stop-color="#EA4335"/>
+      </linearGradient>
+    </defs>
+    <!-- Codex / OpenAI -->
+    <symbol id="i-codex" viewBox="0 0 24 24">
+      <path d="M20.6 9.8a5.2 5.2 0 0 0-.4-4.3 5.3 5.3 0 0 0-5.7-2.5 5.2 5.2 0 0 0-3.9-1.7 5.3 5.3 0 0 0-5 3.6 5.2 5.2 0 0 0-3.5 2.5 5.3 5.3 0 0 0 .6 6.2 5.2 5.2 0 0 0 .4 4.3 5.3 5.3 0 0 0 5.7 2.5 5.2 5.2 0 0 0 3.9 1.7 5.3 5.3 0 0 0 5-3.6 5.2 5.2 0 0 0 3.5-2.5 5.3 5.3 0 0 0-.6-6.2ZM12.7 20.6a3.9 3.9 0 0 1-2.5-.9l.1-.1 4.2-2.4a.7.7 0 0 0 .3-.6v-5.8l1.8 1v4.9a3.9 3.9 0 0 1-3.9 3.9Zm-8.5-3.6a3.9 3.9 0 0 1-.5-2.6l.1.1 4.2 2.4a.7.7 0 0 0 .7 0l5-2.9v2l-4.2 2.5a3.9 3.9 0 0 1-5.3-1.5ZM3.1 8a3.9 3.9 0 0 1 2-1.7v5a.7.7 0 0 0 .3.6l5 2.9-1.8 1-4.2-2.4A3.9 3.9 0 0 1 3.1 8Zm14.4 3.4-5-2.9 1.8-1 4.2 2.4a3.9 3.9 0 0 1-.6 7.1v-5a.7.7 0 0 0-.4-.6Zm1.8-2.6-.1-.1-4.2-2.4a.7.7 0 0 0-.7 0l-5 2.9v-2l4.2-2.5a3.9 3.9 0 0 1 5.8 4.1ZM8.3 12.5l-1.8-1V6.6a3.9 3.9 0 0 1 6.4-3l-.1.1-4.2 2.4a.7.7 0 0 0-.3.6v5.8Zm1-2.1 2.7-1.5 2.7 1.5v3.1L12 15l-2.7-1.5v-3.1Z" fill="#18181b"/>
+    </symbol>
+    <!-- Claude Code -->
+    <symbol id="i-claude" viewBox="0 0 24 24">
+      <path d="M12 2.5v19M4.8 6.8l14.4 10.4M19.2 6.8L4.8 17.2M3 12h18" stroke="#d97757" stroke-width="2.4" stroke-linecap="round"/>
+    </symbol>
+    <!-- Antigravity -->
+    <symbol id="i-agy" viewBox="0 0 24 24">
+      <path d="M4.5 19.5C7.2 13.4 9.6 4.5 12 4.5s4.8 8.9 7.5 15c.5 1.1-.7 1.9-1.7 1.1-2-1.6-3.9-3.1-5.8-3.1s-3.8 1.5-5.8 3.1c-1 .8-2.2 0-1.7-1.1Z" fill="url(#agy-grad)"/>
+    </symbol>
+    <!-- WorkBuddy -->
+    <symbol id="i-wb" viewBox="0 0 24 24">
+      <path d="M3.5 6.5 7 18l5-8.5L17 18l3.5-11.5" fill="none" stroke="#006eff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <!-- 豆包工作 -->
+    <symbol id="i-doubao" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.8" fill="#3273ff"/>
+      <circle cx="9.2" cy="11.3" r="1.4" fill="#ffffff"/>
+      <circle cx="14.8" cy="11.3" r="1.4" fill="#ffffff"/>
+      <path d="M9.4 15.2c1.4 1.1 3.8 1.1 5.2 0" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round"/>
+    </symbol>
+    <!-- DSH -->
+    <symbol id="i-dsh" viewBox="0 0 24 24">
+      <rect x="2.5" y="4" width="19" height="16" rx="4" fill="#0891b2"/>
+      <path d="M7.5 9.5 11 12l-3.5 2.5M12.5 14.5h4" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <!-- Cursor -->
+    <symbol id="i-cursor" viewBox="0 0 24 24">
+      <path d="M12 2.5 20.5 7.4v9.2L12 21.5 3.5 16.6V7.4L12 2.5Z" fill="#0f172a"/>
+      <path d="M12 2.5 20.5 7.4 12 12.2 3.5 7.4 12 2.5Z" fill="#475569"/>
+      <path d="M12 12.2 20.5 7.4v9.2L12 21.5v-9.3Z" fill="#1e293b"/>
+    </symbol>
+  </svg>
+
   <header class="nav">
     <div class="wrap nav-inner">
       <a href="#" class="brand">
@@ -718,94 +673,79 @@
         <span>CoPar AI</span>
       </a>
       <div class="nav-right">
-        <a class="btn btn-line" href="https://github.com/jayce-pm/copar-ai" target="_blank" rel="noopener">GitHub 开源</a>
-        <a class="btn btn-dark" href="#install">2 步部署</a>
+        <a class="btn btn-line" href="https://github.com/jayce-pm/copar-ai" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-dark" href="#install">立即部署</a>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- SCREEN 1: WHAT IT IS + INTUITIVE VISUAL DIAGRAM -->
+    <!-- SCREEN 1 -->
     <section class="screen-1">
       <div class="wrap">
         <div class="hero-head">
           <h1>给全团队的 AI，<span class="grad">装上同一个大脑</span></h1>
-          <p class="hero-lead">
-            平时大家各自在电脑上和 AI 干活，聊完就散了。<strong>CoPar AI</strong> 自动把每个人的 AI 对话和工作文件汇总成共享记忆——换人、换电脑、换 AI 工具，不用重新解释，让你的 AI 直接接着做。
-          </p>
+          <p class="hero-lead">同事和 AI 聊过的，你的 AI 直接接着做。</p>
         </div>
 
-        <!-- Intuitive Before / After Toggle -->
         <div class="compare-bar">
           <div class="seg" role="tablist" aria-label="对比模式">
             <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-mode="after">
-              <span class="dot"></span>用了 CoPar AI（记忆打通）
+              <span class="dot"></span>用了 CoPar
             </button>
             <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="before">
-              <span class="dot"></span>没有 CoPar AI（各自失忆）
+              <span class="dot"></span>没用 CoPar
             </button>
           </div>
         </div>
 
-        <!-- Crystal-Clear Visual Diagram -->
         <div class="visual-card" id="visual-card">
           <div class="visual-grid">
-            <!-- LEFT: Teammates -->
+            <!-- LEFT: Teammates with real AI icons -->
             <div>
-              <div class="col-caption">① 团队其他人平时各自用 AI 干活</div>
+              <div class="col-caption">同事们的 AI</div>
               <div class="peer-stack">
                 <div class="peer-node">
-                  <div class="peer-avatar av-1">王</div>
-                  <div class="peer-body">
-                    <div class="peer-top">
-                      <span class="peer-name">小王 · 昨天</span>
-                      <span class="peer-tool">Codex</span>
-                    </div>
-                    <div class="peer-desc">花 2 小时和 AI 排完接口超时，踩了 5 个坑</div>
+                  <div class="peer-left">
+                    <span class="ico ico-codex" title="Codex"><svg width="15" height="15"><use href="#i-codex"/></svg></span>
+                    <span class="peer-name">小王</span>
                   </div>
+                  <span class="peer-tag">5 个避坑记录</span>
                 </div>
 
                 <div class="peer-node">
-                  <div class="peer-avatar av-2">李</div>
-                  <div class="peer-body">
-                    <div class="peer-top">
-                      <span class="peer-name">小李 · 刚刚</span>
-                      <span class="peer-tool">Antigravity</span>
-                    </div>
-                    <div class="peer-desc">和 AI 敲定 20 条页面改版细节 + 最新草图</div>
+                  <div class="peer-left">
+                    <span class="ico ico-agy" title="Antigravity"><svg width="15" height="15"><use href="#i-agy"/></svg></span>
+                    <span class="peer-name">小李</span>
                   </div>
+                  <span class="peer-tag">改版方案 + 草图</span>
                 </div>
 
                 <div class="peer-node">
-                  <div class="peer-avatar av-3">张</div>
-                  <div class="peer-body">
-                    <div class="peer-top">
-                      <span class="peer-name">小张 · 上周</span>
-                      <span class="peer-tool">豆包工作</span>
-                    </div>
-                    <div class="peer-desc">和 AI 复盘跑通了账号限流后的恢复打法</div>
+                  <div class="peer-left">
+                    <span class="ico ico-doubao" title="豆包工作"><svg width="16" height="16"><use href="#i-doubao"/></svg></span>
+                    <span class="peer-name">小张</span>
                   </div>
+                  <span class="peer-tag">运营恢复打法</span>
                 </div>
               </div>
             </div>
 
             <!-- CENTER: Bridge or Wall -->
             <div class="bridge-col">
-              <!-- Connected Flow SVG -->
-              <svg class="bridge-svg svg-after" viewBox="0 0 180 230" preserveAspectRatio="none" aria-hidden="true">
-                <path class="flow-line" d="M 0 38 C 46 38, 42 115, 90 115" />
-                <path class="flow-line" d="M 0 115 L 90 115" />
-                <path class="flow-line" d="M 0 192 C 46 192, 42 115, 90 115" />
-                <path class="flow-line" d="M 90 115 L 176 115" />
-                <polygon points="172,110 180,115 172,120" fill="#06aef0" />
+              <svg class="bridge-svg svg-after" viewBox="0 0 204 190" preserveAspectRatio="none" aria-hidden="true">
+                <path class="flow-line" d="M 0 30 C 52 30, 48 95, 102 95" />
+                <path class="flow-line" d="M 0 95 L 102 95" />
+                <path class="flow-line" d="M 0 160 C 52 160, 48 95, 102 95" />
+                <path class="flow-line" d="M 102 95 L 198 95" />
+                <polygon points="194,90 204,95 194,100" fill="#06aef0" />
               </svg>
 
-              <!-- Blocked Wall SVG -->
-              <svg class="bridge-svg svg-before" viewBox="0 0 180 230" preserveAspectRatio="none" aria-hidden="true">
-                <path class="wall-line" d="M 0 38 L 62 38" />
-                <path class="wall-line" d="M 0 115 L 62 115" />
-                <path class="wall-line" d="M 0 192 L 62 192" />
-                <line x1="90" y1="18" x2="90" y2="212" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5" opacity="0.45" />
+              <svg class="bridge-svg svg-before" viewBox="0 0 204 190" preserveAspectRatio="none" aria-hidden="true">
+                <path class="wall-line" d="M 0 30 L 66 30" />
+                <path class="wall-line" d="M 0 95 L 66 95" />
+                <path class="wall-line" d="M 0 160 L 66 160" />
+                <line x1="102" y1="12" x2="102" y2="178" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 5" opacity="0.45" />
               </svg>
 
               <div class="hub-pill">
@@ -814,90 +754,90 @@
                   <path fill="#ffffff" d="M4 3h2v1h1v3h-1v1h-2v-1h-1v-3h1zM10 3h2v1h1v3h-1v1h-2v-1h-1v-3h1z"/>
                   <path fill="#1e0cb1" d="M5 5h2v2h-2zM11 5h2v2h-2z"/>
                 </svg>
-                <div class="hub-title">团队共享记忆</div>
-                <div class="hub-sub">自动同步 · 按组隔离</div>
+                <div class="hub-title">共享记忆</div>
               </div>
 
               <div class="wall-pill">
                 <div class="x-icon">✕</div>
-                <div class="hub-title">记忆互不相通</div>
-                <div class="hub-sub">锁在各自电脑里</div>
+                <div class="hub-title">互不相通</div>
               </div>
             </div>
 
             <!-- RIGHT: Your AI -->
             <div>
-              <div class="col-caption">② 轮到你接手时，直接问你自己的 AI</div>
+              <div class="col-caption">你的 AI</div>
               <div class="you-box">
                 <div class="you-head">
-                  <span class="you-who">你的电脑 · 任意 AI 工具</span>
-                  <span class="status-tag" id="you-status">已连通团队记忆</span>
+                  <span class="you-who">
+                    <span class="ico ico-sm ico-claude" title="Claude Code"><svg width="13" height="13"><use href="#i-claude"/></svg></span>
+                    你 · 任意工具
+                  </span>
+                  <span class="status-tag" id="you-status">已连通</span>
                 </div>
-                <div class="chat-q">
-                  “按小李刚聊定的改版方案接着改，顺便避开小王昨天踩过的超时坑。”
-                </div>
+                <div class="chat-q">“按小李方案改，避开小王的坑”</div>
                 <div class="chat-a" id="you-answer">
-                  <div>已直接读到小李刚刚敲定的 20 条改版细节和最新草图，并参考了小王昨天的 5 个排错记录，我现在直接开始按新方案修改。</div>
-                  <div class="chat-a-meta">
-                    <span class="cite">✓ 自动读取小李的原始讨论与草图</span>
-                    <span class="cite">✓ 自动避开小王昨天的坑</span>
+                  <div class="chat-chips">
+                    <span class="cite">✓ 小李草图</span>
+                    <span class="cite">✓ 小王排坑</span>
                   </div>
+                  <div class="chat-result">已获取全部上下文，直接开改 →</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="clients-foot">
-          <span>自动打通主流本地 AI：</span>
-          <b>Codex</b> · <b>Claude Code</b> · <b>Antigravity</b> · <b>WorkBuddy</b> · <b>豆包工作</b> · <b>DSH</b> · <b>Cursor</b>
+        <!-- 7 Supported AI Clients with Brand Icons -->
+        <div class="clients-bar" aria-label="支持的 AI 客户端">
+          <span class="client-chip"><span class="ico ico-sm ico-codex"><svg width="12" height="12"><use href="#i-codex"/></svg></span>Codex</span>
+          <span class="client-chip"><span class="ico ico-sm ico-claude"><svg width="12" height="12"><use href="#i-claude"/></svg></span>Claude Code</span>
+          <span class="client-chip"><span class="ico ico-sm ico-agy"><svg width="12" height="12"><use href="#i-agy"/></svg></span>Antigravity</span>
+          <span class="client-chip"><span class="ico ico-sm ico-wb"><svg width="12" height="12"><use href="#i-wb"/></svg></span>WorkBuddy</span>
+          <span class="client-chip"><span class="ico ico-sm ico-doubao"><svg width="13" height="13"><use href="#i-doubao"/></svg></span>豆包工作</span>
+          <span class="client-chip"><span class="ico ico-sm ico-dsh"><svg width="13" height="13"><use href="#i-dsh"/></svg></span>DSH</span>
+          <span class="client-chip"><span class="ico ico-sm ico-cursor"><svg width="12" height="12"><use href="#i-cursor"/></svg></span>Cursor</span>
         </div>
       </div>
     </section>
 
-    <!-- SCREEN 2: 3 IRREPLACEABLE SCENARIOS + 2-STEP INSTALL -->
+    <!-- SCREEN 2 -->
     <section class="screen-2" id="install">
       <div class="wrap">
         <div class="block-title">
-          <h2>什么时候你会发现：群聊、文档、Git 都救不了？</h2>
-          <span>专门解决「只存在于 AI 对话里」的团队断层</span>
+          <h2>文档与 Git 存不下这些</h2>
         </div>
 
         <div class="why-grid">
           <article class="why-card">
-            <span class="why-num">01 · 踩坑过程不进文档</span>
-            <h3>50 轮 AI 排错，没人会写成 Wiki</h3>
-            <p>代码里只有最终那几行，不会记录踩过的 8 个死胡同。CoPar 自动沉淀完整试错过程，下一个同事的 AI 直接绕坑走。</p>
+            <div class="why-top"><span class="why-num">01</span><h3>踩坑过程</h3></div>
+            <p>50 轮排错没人写进文档，AI 直接绕坑。</p>
           </article>
 
           <article class="why-card">
-            <span class="why-num">02 · 换人换电脑无缝接力</span>
-            <h3>A 电脑聊定，B 电脑直接接着做</h3>
-            <p>同事刚和 AI 敲定的几十条细节与草图，换你或换工具接手时不用到处复制聊天记录，一句话让你的 AI 原样继承上下文。</p>
+            <div class="why-top"><span class="why-num">02</span><h3>跨端接力</h3></div>
+            <p>换人换电脑，一句话继承全部上下文。</p>
           </article>
 
           <article class="why-card">
-            <span class="why-num">03 · 经验复用零打扰</span>
-            <h3>查进展、抄打法，不用拉人问</h3>
-            <p>新人入职或跨人复盘运营方法，直接问自己的 AI 就能查到组内真实操作记录与出处，不打断同事、不翻千条群消息。</p>
+            <div class="why-top"><span class="why-num">03</span><h3>零打扰查进度</h3></div>
+            <p>直接问自己的 AI，不用翻群拉人问。</p>
           </article>
         </div>
 
         <div class="block-title">
-          <h2>2 步极简私有部署</h2>
-          <span>数据留在自己服务器 · 仅需 Node.js ≥ 22</span>
+          <h2>2 步私有部署</h2>
+          <span>Node.js ≥ 22 · 内置 SQLite</span>
         </div>
 
         <div class="install-band">
           <div class="install-step">
             <div class="install-head">
-              <h3><span class="step-badge">1</span>启动团队服务端</h3>
+              <h3><span class="step-badge">1</span>启动服务端</h3>
             </div>
-            <p>内置 SQLite，零外部数据库依赖；启动后用控制台建组并复制成员密钥。</p>
             <div class="cmd-box">
               <code>git clone https://github.com/jayce-pm/copar-ai.git
 cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
-              <button class="copy-btn" type="button" aria-label="复制服务端启动命令" data-copy="git clone https://github.com/jayce-pm/copar-ai.git && cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs">
+              <button class="copy-btn" type="button" aria-label="复制命令" data-copy="git clone https://github.com/jayce-pm/copar-ai.git && cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
             </div>
@@ -905,16 +845,15 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
 
           <div class="install-step">
             <div class="install-head">
-              <h3><span class="step-badge">2</span>成员一行命令自动接入</h3>
+              <h3><span class="step-badge">2</span>成员一行接入</h3>
               <div class="os-tabs" role="tablist" aria-label="系统切换">
                 <button class="os-tab active" type="button" data-os="unix">macOS / Linux</button>
                 <button class="os-tab" type="button" data-os="win">Windows</button>
               </div>
             </div>
-            <p>自动配好本机所有已装 AI 客户端，并开启每 5 分钟静默同步，无需手动改配置。</p>
             <div class="cmd-box">
               <code id="install-cmd">curl -fsSL "https://your-domain.com/setup.sh?key=&lt;个人密钥&gt;" | bash</code>
-              <button class="copy-btn" id="install-copy" type="button" aria-label="复制客户端安装命令" data-copy='curl -fsSL "https://your-domain.com/setup.sh?key=<个人密钥>" | bash'>
+              <button class="copy-btn" id="install-copy" type="button" aria-label="复制命令" data-copy='curl -fsSL "https://your-domain.com/setup.sh?key=<个人密钥>" | bash'>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               </button>
             </div>
@@ -923,14 +862,14 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
 
         <footer class="trust-row">
           <div class="trust-tags">
-            <span>产研/运营分组隔离，组长可控隐藏</span>
-            <span>按需直读原文，不爆上下文</span>
-            <span>仅同步相关文档，图片压至 ≤200KB</span>
-            <span>密钥全链路自动脱敏</span>
+            <span>分组隔离</span>
+            <span>原文直读</span>
+            <span>图片 ≤200KB</span>
+            <span>密钥脱敏</span>
           </div>
           <div class="foot-links">
             <a href="https://github.com/jayce-pm/copar-ai" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://github.com/jayce-pm/copar-ai#readme" target="_blank" rel="noopener">完整文档</a>
+            <a href="https://github.com/jayce-pm/copar-ai#readme" target="_blank" rel="noopener">README</a>
             <a href="https://github.com/jayce-pm/copar-ai/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
           </div>
         </footer>
@@ -938,7 +877,7 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
     </section>
   </main>
 
-  <div class="toast" id="toast" role="status" aria-live="polite">已复制命令</div>
+  <div class="toast" id="toast" role="status" aria-live="polite">已复制</div>
 
   <script>
     const card = document.getElementById('visual-card');
@@ -946,18 +885,18 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
     const youAnswer = document.getElementById('you-answer');
 
     const AFTER_HTML = `
-      <div>已直接读到小李刚刚敲定的 20 条改版细节和最新草图，并参考了小王昨天的 5 个排错记录，我现在直接开始按新方案修改。</div>
-      <div class="chat-a-meta">
-        <span class="cite">✓ 自动读取小李的原始讨论与草图</span>
-        <span class="cite">✓ 自动避开小王昨天的坑</span>
-      </div>`;
+      <div class="chat-chips">
+        <span class="cite">✓ 小李草图</span>
+        <span class="cite">✓ 小王排坑</span>
+      </div>
+      <div class="chat-result">已获取全部上下文，直接开改 →</div>`;
 
     const BEFORE_HTML = `
-      <div>我不知道小李和小王之前聊了什么，也没有看到最新草图。请把他们的聊天记录和文件都复制发给我，我们从头再来。</div>
-      <div class="chat-a-meta">
-        <span class="cite">✕ 得去群里找人要记录</span>
-        <span class="cite">✕ 重复解释背景，还容易漏细节</span>
-      </div>`;
+      <div class="chat-chips">
+        <span class="cite">✕ 无小李方案</span>
+        <span class="cite">✕ 无小王记录</span>
+      </div>
+      <div class="chat-result">什么都不知道，请发我聊天记录</div>`;
 
     document.querySelectorAll('.seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -969,7 +908,7 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
         btn.setAttribute('aria-selected', 'true');
         const isBefore = btn.dataset.mode === 'before';
         card.classList.toggle('is-before', isBefore);
-        youStatus.textContent = isBefore ? '一无所知' : '已连通团队记忆';
+        youStatus.textContent = isBefore ? '失忆' : '已连通';
         youAnswer.innerHTML = isBefore ? BEFORE_HTML : AFTER_HTML;
       });
     });
@@ -996,7 +935,7 @@ cd copar-ai && PUBLIC_URL=https://your-domain.com node server.mjs</code>
           const t = document.getElementById('toast');
           t.classList.add('show');
           clearTimeout(timer);
-          timer = setTimeout(() => t.classList.remove('show'), 1800);
+          timer = setTimeout(() => t.classList.remove('show'), 1600);
         } catch {}
       });
     });
