@@ -24,8 +24,6 @@ import {
   Ban,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   Copy,
   ExternalLink,
   Eye,
@@ -502,7 +500,6 @@ function ConsoleApp() {
   const [userForm, setUserForm] = useState({ name: '', isAdmin: false, groups: [] });
 
   const [spaceViewMode, setSpaceViewMode] = useState('curated');
-  const [expandedMinorCats, setExpandedMinorCats] = useState({});
   const [spaceCategoryFilters, setSpaceCategoryFilters] = useState([]);
   const [categorySearch, setCategorySearch] = useState('');
 
@@ -1943,73 +1940,20 @@ function ConsoleApp() {
             </div>
 
             <main className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-              {filteredSpaces.length === 0 ? (
-                <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--color-muted)]">
-                  暂无匹配项目
-                </div>
-              ) : showHiddenSpaces || spaceViewMode === 'all' || spaceCategoryFilters.length > 0 ? (
-                <div className="proj-grid">{filteredSpaces.map((sp) => renderSpaceCard(sp))}</div>
-              ) : (
-                <div className="flex flex-col gap-5">
-                  {curatedSpaces.core.length > 0 ? (
-                    <div className="proj-grid">
-                      {curatedSpaces.core.map((sp) => renderSpaceCard(sp))}
+              {(() => {
+                const visibleCards =
+                  showHiddenSpaces || spaceViewMode === 'all' || spaceCategoryFilters.length > 0
+                    ? filteredSpaces
+                    : curatedSpaces.core;
+                if (visibleCards.length === 0) {
+                  return (
+                    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--color-muted)]">
+                      暂无匹配项目
                     </div>
-                  ) : null}
-
-                  {curatedSpaces.groups.length > 0 ? (
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[12px] font-semibold text-zinc-500">
-                          已归类小对话（{curatedSpaces.minorCount}）
-                        </span>
-                      </div>
-                      {curatedSpaces.groups.map((grp) => {
-                        const isOpen = Boolean(expandedMinorCats[grp.category]);
-                        return (
-                          <div
-                            key={grp.category}
-                            className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
-                          >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedMinorCats((prev) => ({
-                                  ...prev,
-                                  [grp.category]: !prev[grp.category],
-                                }))
-                              }
-                              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-zinc-50"
-                            >
-                              <span className="flex items-center gap-2 text-[13px] font-semibold text-zinc-800">
-                                {isOpen ? (
-                                  <ChevronDown size={14} className="text-zinc-400" />
-                                ) : (
-                                  <ChevronRight size={14} className="text-zinc-400" />
-                                )}
-                                {grp.category}
-                                <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-zinc-500">
-                                  {grp.items.length} 条
-                                </span>
-                              </span>
-                              <span className="text-[11.5px] tabular-nums text-zinc-400">
-                                {grp.files}文件 · {grp.turns}轮
-                              </span>
-                            </button>
-                            {isOpen ? (
-                              <div className="border-t border-[var(--border)] bg-zinc-50/40 p-3">
-                                <div className="proj-grid">
-                                  {grp.items.map((sp) => renderSpaceCard(sp))}
-                                </div>
-                              </div>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              )}
+                  );
+                }
+                return <div className="proj-grid">{visibleCards.map((sp) => renderSpaceCard(sp))}</div>;
+              })()}
             </main>
           </>
         ) : null}
@@ -2341,50 +2285,15 @@ function ConsoleApp() {
                       : `${drawerSession?.meta?.user || ''} · 命中上下文`}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <div className="seg-bar" role="tablist" aria-label="详情视图切换">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={drawerTab === 'chat'}
-                      onClick={() => {
-                        setDrawerTab('chat');
-                        setPreviewFile(null);
-                      }}
-                      className={'seg-btn' + (drawerTab === 'chat' ? ' on' : '')}
-                    >
-                      对话
-                    </button>
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={drawerTab === 'files'}
-                      onClick={() => {
-                        setDrawerTab('files');
-                        setPreviewFile(null);
-                      }}
-                      className={'seg-btn' + (drawerTab === 'files' ? ' on' : '')}
-                    >
-                      文件
-                      {(drawerFiles.length || drawerSession?.meta?.files || 0) > 0 ? (
-                        <span className="seg-cnt">
-                          {drawerTab === 'files'
-                            ? drawerFiles.length
-                            : drawerSession?.meta?.files || drawerFiles.length}
-                        </span>
-                      ) : null}
-                    </button>
-                  </div>
-                  <Button
-                    aria-label="关闭"
-                    variant="tertiary"
-                    size="sm"
-                    className="icon-btn"
-                    onPress={() => setDrawerSession(null)}
-                  >
-                    <X size={14} />
-                  </Button>
-                </div>
+                <Button
+                  aria-label="关闭"
+                  variant="tertiary"
+                  size="sm"
+                  className="icon-btn"
+                  onPress={() => setDrawerSession(null)}
+                >
+                  <X size={14} />
+                </Button>
               </Drawer.Header>
               <Drawer.Body
                 ref={drawerBodyRef}
@@ -2427,6 +2336,39 @@ function ConsoleApp() {
                         </>
                       )}
                     </button>
+                    <div className="seg-bar shrink-0" role="tablist" aria-label="详情视图切换">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={drawerTab === 'chat'}
+                        onClick={() => {
+                          setDrawerTab('chat');
+                          setPreviewFile(null);
+                        }}
+                        className={'seg-btn' + (drawerTab === 'chat' ? ' on' : '')}
+                      >
+                        对话
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={drawerTab === 'files'}
+                        onClick={() => {
+                          setDrawerTab('files');
+                          setPreviewFile(null);
+                        }}
+                        className={'seg-btn' + (drawerTab === 'files' ? ' on' : '')}
+                      >
+                        文件
+                        {(drawerFiles.length || drawerSession?.meta?.files || 0) > 0 ? (
+                          <span className="seg-cnt">
+                            {drawerTab === 'files'
+                              ? drawerFiles.length
+                              : drawerSession?.meta?.files || drawerFiles.length}
+                          </span>
+                        ) : null}
+                      </button>
+                    </div>
                   </div>
                 ) : null}
 
