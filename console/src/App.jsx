@@ -503,6 +503,8 @@ function ConsoleApp() {
 
   const [spaceViewMode, setSpaceViewMode] = useState('curated');
   const [expandedMinorCats, setExpandedMinorCats] = useState({});
+  const [spaceCategoryFilters, setSpaceCategoryFilters] = useState([]);
+  const [categorySearch, setCategorySearch] = useState('');
 
   const [drawerSession, setDrawerSession] = useState(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
@@ -1045,6 +1047,24 @@ function ConsoleApp() {
     [overview],
   );
 
+  const selectableCategories = useMemo(() => {
+    const counts = new Map();
+    const users = overview?.users || [];
+    for (const sp of overview?.spaces || []) {
+      if (Boolean(sp.hidden) !== showHiddenSpaces) continue;
+      if (spaceGroupFilter) {
+        const owner = users.find((u) => u.id === sp.ownerId);
+        if (!owner?.groups.some((g) => g.groupId === spaceGroupFilter)) continue;
+      }
+      if (spaceOwnerFilters.length > 0 && !spaceOwnerFilters.includes(sp.ownerId)) continue;
+      const cat = sp.category || '日常问答';
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ id: name, name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'));
+  }, [overview, showHiddenSpaces, spaceGroupFilter, spaceOwnerFilters]);
+
   const filteredSpaces = useMemo(() => {
     const list = overview?.spaces || [];
     const users = overview?.users || [];
@@ -1052,6 +1072,11 @@ function ConsoleApp() {
     return list.filter((sp) => {
       if (Boolean(sp.hidden) !== showHiddenSpaces) return false;
       if (spaceOwnerFilters.length > 0 && !spaceOwnerFilters.includes(sp.ownerId)) return false;
+      if (
+        spaceCategoryFilters.length > 0 &&
+        !spaceCategoryFilters.includes(sp.category || '日常问答')
+      )
+        return false;
       if (spaceGroupFilter) {
         const owner = users.find((u) => u.id === sp.ownerId);
         if (!owner?.groups.some((g) => g.groupId === spaceGroupFilter)) return false;
@@ -1060,10 +1085,18 @@ function ConsoleApp() {
       return (
         sp.space.toLowerCase().includes(q) ||
         sp.ownerName.toLowerCase().includes(q) ||
-        (sp.summary || '').toLowerCase().includes(q)
+        (sp.summary || '').toLowerCase().includes(q) ||
+        (sp.category || '').toLowerCase().includes(q)
       );
     });
-  }, [overview, showHiddenSpaces, spaceGroupFilter, spaceOwnerFilters, spaceQuery]);
+  }, [
+    overview,
+    showHiddenSpaces,
+    spaceGroupFilter,
+    spaceOwnerFilters,
+    spaceCategoryFilters,
+    spaceQuery,
+  ]);
 
   const curatedSpaces = useMemo(() => {
     const core = [];
@@ -1786,6 +1819,71 @@ function ConsoleApp() {
                   })}
                 </div>
               ) : null}
+              <ComboBox
+                aria-label="筛选并多选分类"
+                className="w-[196px]"
+                variant="secondary"
+                menuTrigger="focus"
+                selectionMode="multiple"
+                inputValue={categorySearch}
+                onInputChange={setCategorySearch}
+                value={spaceCategoryFilters}
+                onChange={(keys) => {
+                  setSpaceCategoryFilters(Array.isArray(keys) ? keys.map(String) : []);
+                  setCategorySearch('');
+                }}
+              >
+                <ComboBox.InputGroup>
+                  <Input
+                    placeholder={
+                      spaceCategoryFilters.length > 0
+                        ? `已选 ${spaceCategoryFilters.length} 类`
+                        : '搜分类并多选'
+                    }
+                  />
+                  <ComboBox.Trigger />
+                </ComboBox.InputGroup>
+                <ComboBox.Popover>
+                  <ListBox
+                    selectionMode="multiple"
+                    renderEmptyState={() => (
+                      <EmptyState className="py-4 text-xs">无匹配分类</EmptyState>
+                    )}
+                  >
+                    {selectableCategories.map((c) => (
+                      <ListBox.Item key={c.id} id={c.id} textValue={c.name}>
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span>{c.name}</span>
+                          <span className="text-[11px] tabular-nums text-zinc-400">{c.count}</span>
+                        </span>
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </ComboBox.Popover>
+              </ComboBox>
+              {spaceCategoryFilters.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1">
+                  {spaceCategoryFilters.map((cat) => (
+                    <span
+                      key={cat}
+                      className="inline-flex h-[26px] items-center gap-1 rounded-md bg-blue-50 px-2 text-[12px] font-medium text-blue-700"
+                    >
+                      {cat}
+                      <button
+                        type="button"
+                        aria-label={'移除' + cat}
+                        onClick={() =>
+                          setSpaceCategoryFilters((prev) => prev.filter((x) => x !== cat))
+                        }
+                        className="rounded p-0.5 text-blue-500 hover:bg-blue-100 hover:text-blue-800"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               <span className="flex-1" />
               {!showHiddenSpaces ? (
                 <div className="seg-bar" role="tablist" aria-label="项目整理视图">
@@ -1849,7 +1947,7 @@ function ConsoleApp() {
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--color-muted)]">
                   暂无匹配项目
                 </div>
-              ) : showHiddenSpaces || spaceViewMode === 'all' ? (
+              ) : showHiddenSpaces || spaceViewMode === 'all' || spaceCategoryFilters.length > 0 ? (
                 <div className="proj-grid">{filteredSpaces.map((sp) => renderSpaceCard(sp))}</div>
               ) : (
                 <div className="flex flex-col gap-5">
