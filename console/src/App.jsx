@@ -43,6 +43,13 @@ import {
   X,
 } from 'lucide-react';
 
+const fmtShortDate = (ts) => {
+  if (!ts) return '';
+  const d = new Date(Number(ts));
+  if (Number.isNaN(d.getTime())) return '';
+  return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const fmtBytes = (n) => {
   const b = Number(n || 0);
   if (b < 1024) return `${b} B`;
@@ -1230,7 +1237,7 @@ function ConsoleApp() {
             <span className="truncate font-medium text-zinc-700">{sp.ownerName}</span>
           </span>
           <span className="shrink-0 tabular-nums">
-            {sp.files || 0}文件 · {sp.turns}轮
+            {sp.files || 0}文件 · {sp.turns}轮{sp.updatedAt ? ` · ${fmtShortDate(sp.updatedAt)}` : ''}
           </span>
         </div>
       </div>
