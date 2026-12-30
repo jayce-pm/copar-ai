@@ -1102,6 +1102,44 @@ function ConsoleApp() {
     spaceQuery,
   ]);
 
+  const spaceViewCounts = useMemo(() => {
+    const list = overview?.spaces || [];
+    const users = overview?.users || [];
+    const q = spaceQuery.trim().toLowerCase();
+    let curated = 0;
+    let visible = 0;
+    let hidden = 0;
+    for (const sp of list) {
+      if (spaceOwnerFilters.length > 0 && !spaceOwnerFilters.includes(sp.ownerId)) continue;
+      if (
+        spaceCategoryFilters.length > 0 &&
+        !spaceCategoryFilters.includes(sp.category || '日常问答')
+      )
+        continue;
+      if (spaceGroupFilter) {
+        const owner = users.find((u) => u.id === sp.ownerId);
+        if (!owner?.groups.some((g) => g.groupId === spaceGroupFilter)) continue;
+      }
+      if (
+        q &&
+        !(
+          sp.space.toLowerCase().includes(q) ||
+          sp.ownerName.toLowerCase().includes(q) ||
+          (sp.summary || '').toLowerCase().includes(q) ||
+          (sp.category || '').toLowerCase().includes(q)
+        )
+      )
+        continue;
+      if (sp.hidden) {
+        hidden++;
+      } else {
+        visible++;
+        if ((sp.tier || 'core') === 'core') curated++;
+      }
+    }
+    return { curated, visible, hidden };
+  }, [overview, spaceGroupFilter, spaceOwnerFilters, spaceCategoryFilters, spaceQuery]);
+
   const curatedSpaces = useMemo(() => {
     const core = [];
     const minorGroups = new Map();
@@ -1526,16 +1564,6 @@ function ConsoleApp() {
                 })}
               </div>
               <span className="flex-1" />
-              {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <Button
-                  size="sm"
-                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
-                  onPress={() => setShowHiddenSpaces((v) => !v)}
-                >
-                  {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
-                  {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </Button>
-              ) : null}
               <SearchField
                 aria-label="搜索成员"
                 placeholder="搜索成员 / 分组"
@@ -1881,40 +1909,50 @@ function ConsoleApp() {
                 </ComboBox.Popover>
               </ComboBox>
               <span className="flex-1" />
-              {!showHiddenSpaces ? (
-                <div className="seg-bar" role="tablist" aria-label="项目整理视图">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={spaceViewMode === 'curated'}
-                    onClick={() => setSpaceViewMode('curated')}
-                    className={'seg-btn' + (spaceViewMode === 'curated' ? ' on' : '')}
-                  >
-                    整理后
-                    <span className="seg-cnt">{curatedSpaces.core.length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={spaceViewMode === 'all'}
-                    onClick={() => setSpaceViewMode('all')}
-                    className={'seg-btn' + (spaceViewMode === 'all' ? ' on' : '')}
-                  >
-                    全部项目
-                    <span className="seg-cnt">{filteredSpaces.length}</span>
-                  </button>
-                </div>
-              ) : null}
-              {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <Button
-                  size="sm"
-                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
-                  onPress={() => setShowHiddenSpaces((v) => !v)}
+              <div className="seg-bar" role="tablist" aria-label="项目整理视图">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showHiddenSpaces && spaceViewMode === 'curated'}
+                  onClick={() => {
+                    setShowHiddenSpaces(false);
+                    setSpaceViewMode('curated');
+                  }}
+                  className={
+                    'seg-btn' + (!showHiddenSpaces && spaceViewMode === 'curated' ? ' on' : '')
+                  }
                 >
-                  {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
-                  {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </Button>
-              ) : null}
+                  整理后
+                  <span className="seg-cnt">{spaceViewCounts.curated}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!showHiddenSpaces && spaceViewMode === 'all'}
+                  onClick={() => {
+                    setShowHiddenSpaces(false);
+                    setSpaceViewMode('all');
+                  }}
+                  className={
+                    'seg-btn' + (!showHiddenSpaces && spaceViewMode === 'all' ? ' on' : '')
+                  }
+                >
+                  全部项目
+                  <span className="seg-cnt">{spaceViewCounts.visible}</span>
+                </button>
+                {hiddenSpacesCount > 0 || showHiddenSpaces ? (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={showHiddenSpaces}
+                    onClick={() => setShowHiddenSpaces(true)}
+                    className={'seg-btn' + (showHiddenSpaces ? ' on' : '')}
+                  >
+                    已隐藏
+                    <span className="seg-cnt">{spaceViewCounts.hidden}</span>
+                  </button>
+                ) : null}
+              </div>
               <SearchField
                 aria-label="搜索项目"
                 placeholder="搜项目名、摘要或成员"
@@ -1969,16 +2007,6 @@ function ConsoleApp() {
                 ]}
               />
               <span className="flex-1" />
-              {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <Button
-                  size="sm"
-                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
-                  onPress={() => setShowHiddenSpaces((v) => !v)}
-                >
-                  {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
-                  {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </Button>
-              ) : null}
               <SearchField
                 aria-label="搜索对话"
                 placeholder="搜关键词、项目、账号、网址或文件名"
@@ -2172,16 +2200,6 @@ function ConsoleApp() {
               </div>
               <span className="text-xs text-zinc-400">每 4 秒自动刷新</span>
               <span className="flex-1" />
-              {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <Button
-                  size="sm"
-                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
-                  onPress={() => setShowHiddenSpaces((v) => !v)}
-                >
-                  {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
-                  {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </Button>
-              ) : null}
               <SearchField
                 aria-label="筛选记录"
                 placeholder="搜成员、设备或详情"
