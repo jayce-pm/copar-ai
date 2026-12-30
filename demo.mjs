@@ -95,11 +95,37 @@ store.sync(zhou, {
   src: 'demo-zhou-ld',
   provider: 'codex',
   actions: ['Package.swift'],
+  turns: Array.from({ length: 8 }, (_, i) => ({
+    when: now - (9 - i) * 600000,
+    body: `用户 · LaunchDeck 第 ${i + 1} 轮调优：多指手势阈值如何设置？\n\n助手 · 建议第 ${i + 1} 步把捏合阈值设为 ${(0.15 + i * 0.01).toFixed(2)}，并保留 250ms 防误触冷却。`,
+    actions: ['Package.swift'],
+  })),
+});
+
+store.upsertFile(
+  zhou,
+  { space: 'LaunchDeck', relPath: 'docs/gesture-spec.md', device: 'Mac-Dev2', mimeType: 'text/markdown' },
+  Buffer.from('# LaunchDeck 手势规范\n\n- 捏合触发阈值：0.18\n- 防误触冷却：250ms\n'),
+);
+store.upsertFile(
+  zhou,
+  { space: 'LaunchDeck', relPath: 'assets/preview.png', device: 'Mac-Dev2', mimeType: 'image/png' },
+  Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+    'hex',
+  ),
+);
+
+store.sync(zhou, {
+  device: 'Mac-Dev2',
+  space: 'wifi',
+  summary: '顺手问了一句公司 WiFi 证书怎么重装。',
+  src: 'demo-zhou-wifi',
+  provider: 'codex',
   turns: [
     {
-      when: now - 1 * hour,
-      body: '用户 · LaunchDeck 手势触发灵敏度怎么调优？\n\n助手 · 把多指捏合阈值调整到 0.18，并增加防误触冷却 250ms。',
-      actions: ['Package.swift'],
+      when: now - 30 * 60000,
+      body: '用户 · 办公室 WiFi 连不上怎么办？\n\n助手 · 在系统设置里删除旧配置文件重新信任证书即可。',
     },
   ],
 });

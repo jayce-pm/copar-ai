@@ -941,6 +941,28 @@ export async function installAutoSync(scriptFile, intervalSec = 300, env = proce
   }
 }
 
+function classifyProjectOnSync(space, summary, turns, actions, hasFiles) {
+  const name = String(space || '').trim();
+  const count = Array.isArray(turns) ? turns.length : Number(turns || 0);
+  const noisy =
+    /^(new[-_ ]?chat(-\d+)?|claudework[-_ ]?import[-_ ]?\d*|searched[-_ ]?github.*|https?[-_ ].*|o|di|go|win|gei|wifi|tmp|temp|test|\d{1,4})$/i.test(
+      name,
+    ) || name.length <= 2;
+  const isCore = Boolean(hasFiles) || (!noisy && count >= 6) || count >= 18 || (!noisy && count >= 4 && (actions?.length || 0) >= 2);
+  const blob = `${name} ${summary || ''} ${(actions || []).join(' ')}`.toLowerCase();
+  let category = '日常问答';
+  if (/(api|github|docker|nginx|ssh|sqlite|mcp|code|codex|claude|dify|部署|接口|报错|代码|脚本|服务器|仓库|开源|代理|clash|3x-ui|面板|压缩|客户端|重构|开发|前端|后端|编译|构建)/.test(blob)) {
+    category = '研发与部署';
+  } else if (/(运营|短剧|投放|曝光|封面|流量|账号|tiktok|youtube|法语|市场|渠道|数据|席位|选剧|配音|tts|视频|动画|剧集|买量|roi)/.test(blob)) {
+    category = '产品与运营';
+  } else if (/(日报|周报|总结|翻译|文档|纪要|ppt|表格|复盘|评审|方案|汇报|整理)/.test(blob)) {
+    category = '办公与文档';
+  } else if (/(wifi|网络|控制|电脑|排查|配置|安装|权限|登录|密码|密钥|环境|系统)/.test(blob)) {
+    category = '工具与排错';
+  }
+  return { tier: isCore ? 'core' : 'minor', category };
+}
+
 export async function syncRecent(opts = {}, env = process.env) {
   const saved = await loadSavedConfig(env);
   const discoveredCfg = !opts.key && !saved.key ? await discoverKeyFromMcpConfigs(env) : { key: '', server: '' };
@@ -991,7 +1013,7 @@ export async function syncRecent(opts = {}, env = process.env) {
       if (st.size === 0) continue;
 
       const src = hash(device + '|' + provider + '|' + file).slice(0, 24);
-      const stamp = hash(JSON.stringify([server, key.slice(0, 12), device, st.size, st.mtimeMs, 'v8']));
+      const stamp = hash(JSON.stringify([server, key.slice(0, 12), device, st.size, st.mtimeMs, 'v9']));
       const metaCacheKey = 'meta:' + src;
       if (cache[src] === stamp) {
         stats.unchanged++;
@@ -1014,6 +1036,13 @@ export async function syncRecent(opts = {}, env = process.env) {
 
       const space = inferSpaceName(provider, file, parsed.projectDir, parsed.title, parsed.turns).slice(0, 100);
       const summary = await deriveProjectSummary(parsed.projectDir, parsed.turns, parsed.title || space, parsed.actions);
+      const curated = classifyProjectOnSync(
+        space,
+        summary,
+        parsed.turns,
+        parsed.actions,
+        Boolean(parsed.referencedFiles?.length),
+      );
 
       const r = await fetch(server + '/api/sync', {
         method: 'POST',
@@ -1026,6 +1055,8 @@ export async function syncRecent(opts = {}, env = process.env) {
           user: opts.user || userInfo().username,
           space,
           summary,
+          tier: curated.tier,
+          category: curated.category,
           src,
           provider,
           title: parsed.title || space,

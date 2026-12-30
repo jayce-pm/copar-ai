@@ -515,9 +515,12 @@ export function createRelayServer(dbFile, opts = {}) {
             maxFileMb: store.maxFileMb,
             files: store.listFiles(user, {
               space: u.searchParams.get('space') || '',
+              ownerId: u.searchParams.get('ownerId') || '',
               user: u.searchParams.get('user') || '',
               query: u.searchParams.get('query') || '',
-              limit: u.searchParams.get('limit') || 60,
+              order: u.searchParams.get('order') || 'desc',
+              includeHidden: via === 'web' && user.canConsole,
+              limit: u.searchParams.get('limit') || 200,
             }),
           });
         }
@@ -529,9 +532,15 @@ export function createRelayServer(dbFile, opts = {}) {
             includeHidden: via === 'web' && user.canConsole,
             fromDevice: via === 'key' ? `${user.name} · download` : '',
           });
+          const safeMime = f.isText
+            ? 'text/plain; charset=utf-8'
+            : f.mimeType === 'image/svg+xml'
+              ? 'text/plain; charset=utf-8'
+              : f.mimeType;
           res.writeHead(200, {
-            'Content-Type': f.mimeType,
+            'Content-Type': safeMime,
             'Content-Length': String(f.buffer.length),
+            'X-Content-Type-Options': 'nosniff',
             'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.fileName)}`,
           });
           res.end(f.buffer);

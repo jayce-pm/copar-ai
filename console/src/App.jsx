@@ -18,12 +18,20 @@ import {
 } from '@heroui/react';
 import {
   Activity,
+  ArrowDownWideNarrow,
+  ArrowLeft,
+  ArrowUpNarrowWide,
   Ban,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileImage,
+  FileText,
   FolderLock,
   LogOut,
   MessageSquareText,
@@ -36,6 +44,15 @@ import {
   Users,
   X,
 } from 'lucide-react';
+
+const fmtBytes = (n) => {
+  const b = Number(n || 0);
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(b < 10240 ? 1 : 0)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const DRAWER_PAGE_SIZE = 5;
 
 const AVA_COLORS = ['#2563eb', '#0ea5e9', '#6366f1', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6'];
 const GROUP_DOTS = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#0ea5e9'];
@@ -484,8 +501,23 @@ function ConsoleApp() {
   const [editUser, setEditUser] = useState(null);
   const [userForm, setUserForm] = useState({ name: '', isAdmin: false, groups: [] });
 
+  const [spaceViewMode, setSpaceViewMode] = useState('curated');
+  const [expandedMinorCats, setExpandedMinorCats] = useState({});
+
   const [drawerSession, setDrawerSession] = useState(null);
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const [drawerLoadingMore, setDrawerLoadingMore] = useState(false);
+  const [drawerTab, setDrawerTab] = useState('chat');
+  const [drawerQuery, setDrawerQuery] = useState('');
+  const [drawerSort, setDrawerSort] = useState('asc');
+  const [drawerFiles, setDrawerFiles] = useState([]);
+  const [drawerFilesLoading, setDrawerFilesLoading] = useState(false);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [previewText, setPreviewText] = useState('');
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const drawerBodyRef = useRef(null);
+  const drawerSentinelRef = useRef(null);
+  const drawerReqId = useRef(0);
 
   const groupModal = useOverlayState();
   const editGroupModal = useOverlayState();
@@ -806,21 +838,113 @@ function ConsoleApp() {
     }
   };
 
-  const openSessionDetail = async (s) => {
-    setDrawerSession({ kind: 'session', meta: s, turns: [] });
-    setDrawerLoading(true);
-    try {
-      const res = await api('POST', 'api/read', { sessionId: s.sessionId, limit: 30 });
-      setDrawerSession({ kind: 'session', meta: s, turns: res.turns || [] });
-    } catch (err) {
-      toast(err.message, { variant: 'danger' });
-      setDrawerSession(null);
-    } finally {
-      setDrawerLoading(false);
+  const fetchSessionTurns = useCallback(
+    async (sessionId, { offset = 0, order = 'asc', query = '', append = false } = {}) => {
+      const rid = ++drawerReqId.current;
+      if (append) setDrawerLoadingMore(true);
+      else setDrawerLoading(true);
+      try {
+        const res = await api('POST', 'api/read', {
+          sessionId,
+          offset,
+          limit: DRAWER_PAGE_SIZE,
+          order,
+          query,
+        });
+        if (rid !== drawerReqId.current) return;
+        setDrawerSession((prev) => {
+          if (!prev || prev.kind !== 'session' || prev.meta.sessionId !== sessionId) return prev;
+          const nextTurns = append ? [...prev.turns, ...(res.turns || [])] : res.turns || [];
+          return {
+            ...prev,
+            turns: nextTurns,
+            totalMatched: Number(res.totalMatched ?? res.session?.totalTurns ?? nextTurns.length),
+            totalTurns: Number(res.session?.totalTurns ?? nextTurns.length),
+            hasMore: Boolean(res.hasMore),
+            meta: {
+              ...prev.meta,
+              ownerId: prev.meta.ownerId || res.session?.ownerId || '',
+            },
+          };
+        });
+      } catch (err) {
+        if (rid === drawerReqId.current) {
+          toast(err.message, { variant: 'danger' });
+          if (!append) setDrawerSession(null);
+        }
+      } finally {
+        if (rid === drawerReqId.current) {
+          setDrawerLoading(false);
+          setDrawerLoadingMore(false);
+        }
+      }
+    },
+    [api],
+  );
+
+  const fetchDrawerFiles = useCallback(
+    async (meta, { order = 'asc', query = '' } = {}) => {
+      if (!meta?.space) {
+        setDrawerFiles([]);
+        return;
+      }
+      setDrawerFilesLoading(true);
+      try {
+        const qs = new URLSearchParams({ space: meta.space, order, limit: '200' });
+        if (meta.ownerId) qs.set('ownerId', meta.ownerId);
+        if (query.trim()) qs.set('query', query.trim());
+        const res = await api('GET', 'api/files?' + qs.toString());
+        setDrawerFiles(res.files || []);
+      } catch (err) {
+        toast(err.message, { variant: 'danger' });
+      } finally {
+        setDrawerFilesLoading(false);
+      }
+    },
+    [api],
+  );
+
+  const openFilePreview = useCallback(async (f) => {
+    setPreviewFile(f);
+    setPreviewText('');
+    if (f.isText || f.mimeType === 'image/svg+xml') {
+      setPreviewLoading(true);
+      try {
+        const r = await fetch('api/files/download?id=' + encodeURIComponent(f.id));
+        if (!r.ok) throw new Error('读取文件失败');
+        setPreviewText(await r.text());
+      } catch (err) {
+        toast(err.message, { variant: 'danger' });
+      } finally {
+        setPreviewLoading(false);
+      }
     }
+  }, []);
+
+  const openSessionDetail = async (s) => {
+    setDrawerTab('chat');
+    setDrawerQuery('');
+    setDrawerSort('asc');
+    setDrawerFiles([]);
+    setPreviewFile(null);
+    setPreviewText('');
+    setDrawerSession({
+      kind: 'session',
+      meta: s,
+      turns: [],
+      totalMatched: 0,
+      totalTurns: 0,
+      hasMore: false,
+    });
   };
 
   const openHitDetail = async (hit) => {
+    setDrawerTab('chat');
+    setDrawerQuery('');
+    setDrawerSort('asc');
+    setDrawerFiles([]);
+    setPreviewFile(null);
+    setPreviewText('');
     setDrawerSession({ kind: 'hit', meta: hit, blocks: [] });
     setDrawerLoading(true);
     try {
@@ -838,6 +962,70 @@ function ConsoleApp() {
       setDrawerLoading(false);
     }
   };
+
+  const activeDrawerSessionId = drawerSession?.kind === 'session' ? drawerSession.meta.sessionId : '';
+  const activeDrawerSpace = drawerSession?.meta?.space || '';
+  const activeDrawerOwnerId = drawerSession?.meta?.ownerId || '';
+
+  useEffect(() => {
+    if (!drawerSession) return;
+    const t = setTimeout(() => {
+      if (drawerTab === 'chat' && activeDrawerSessionId) {
+        void fetchSessionTurns(activeDrawerSessionId, {
+          offset: 0,
+          order: drawerSort,
+          query: drawerQuery,
+          append: false,
+        });
+      } else if (drawerTab === 'files' && activeDrawerSpace) {
+        void fetchDrawerFiles(
+          { space: activeDrawerSpace, ownerId: activeDrawerOwnerId },
+          { order: drawerSort, query: drawerQuery },
+        );
+      }
+    }, drawerQuery ? 200 : 0);
+    return () => clearTimeout(t);
+  }, [
+    drawerTab,
+    drawerQuery,
+    drawerSort,
+    activeDrawerSessionId,
+    activeDrawerSpace,
+    activeDrawerOwnerId,
+    fetchSessionTurns,
+    fetchDrawerFiles,
+  ]);
+
+  const handleDrawerScroll = useCallback(
+    (e) => {
+      if (
+        drawerTab !== 'chat' ||
+        drawerSession?.kind !== 'session' ||
+        !drawerSession.hasMore ||
+        drawerLoading ||
+        drawerLoadingMore
+      )
+        return;
+      const el = e.currentTarget;
+      if (el.scrollTop > 16 && el.scrollTop + el.clientHeight >= el.scrollHeight - 140) {
+        void fetchSessionTurns(drawerSession.meta.sessionId, {
+          offset: drawerSession.turns.length,
+          order: drawerSort,
+          query: drawerQuery,
+          append: true,
+        });
+      }
+    },
+    [
+      drawerTab,
+      drawerSession,
+      drawerLoading,
+      drawerLoadingMore,
+      drawerSort,
+      drawerQuery,
+      fetchSessionTurns,
+    ],
+  );
 
   const filteredUsers = useMemo(() => {
     const list = overview?.users || [];
@@ -876,6 +1064,148 @@ function ConsoleApp() {
       );
     });
   }, [overview, showHiddenSpaces, spaceGroupFilter, spaceOwnerFilters, spaceQuery]);
+
+  const curatedSpaces = useMemo(() => {
+    const core = [];
+    const minorGroups = new Map();
+    for (const sp of filteredSpaces) {
+      if ((sp.tier || 'core') === 'core') {
+        core.push(sp);
+      } else {
+        const cat = sp.category || '日常问答';
+        if (!minorGroups.has(cat)) minorGroups.set(cat, []);
+        minorGroups.get(cat).push(sp);
+      }
+    }
+    const groups = [...minorGroups.entries()]
+      .map(([category, items]) => ({
+        category,
+        items,
+        turns: items.reduce((s, x) => s + Number(x.turns || 0), 0),
+        files: items.reduce((s, x) => s + Number(x.files || 0), 0),
+      }))
+      .sort((a, b) => b.items.length - a.items.length);
+    return { core, groups, minorCount: filteredSpaces.length - core.length };
+  }, [filteredSpaces]);
+
+  const drawerFilteredBlocks = useMemo(() => {
+    if (drawerSession?.kind !== 'hit') return [];
+    const q = drawerQuery.trim().toLowerCase();
+    const list = (drawerSession.blocks || []).filter(
+      (b) => !q || `${b.label || ''} ${b.body || ''}`.toLowerCase().includes(q),
+    );
+    return drawerSort === 'desc' ? [...list].reverse() : list;
+  }, [drawerSession, drawerQuery, drawerSort]);
+
+  const renderSpaceCard = (sp) => {
+    const isPublic = sp.visibility === 'group';
+    const openSpace = () => {
+      if (!sp.latestSessionId) return;
+      void openSessionDetail({
+        sessionId: sp.latestSessionId,
+        ownerId: sp.ownerId,
+        title: sp.space,
+        space: sp.space,
+        user: sp.ownerName,
+        files: sp.files || 0,
+        device: sp.providers.map(providerLabel).join(' / '),
+        provider: sp.providers[0] || '',
+      });
+    };
+    return (
+      <div
+        key={sp.ownerId + ':' + sp.space}
+        data-project-card={sp.space}
+        role="button"
+        tabIndex={0}
+        onClick={openSpace}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && sp.latestSessionId) {
+            e.preventDefault();
+            openSpace();
+          }
+        }}
+        className={'proj-card cursor-pointer' + (isPublic ? '' : ' is-private')}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[13.5px] font-bold text-zinc-900">{sp.space}</div>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {sp.providers.slice(0, 2).map((p) => (
+                <ProviderIcon key={p} provider={p} />
+              ))}
+              {sp.hidden ? (
+                <TagChip dot="#71717a">已隐藏</TagChip>
+              ) : isPublic ? (
+                <TagChip dot="#10b981" tone="green">
+                  组内公开
+                </TagChip>
+              ) : (
+                <TagChip dot="#f59e0b" tone="amber">
+                  仅组长可见
+                </TagChip>
+              )}
+            </div>
+          </div>
+          <div
+            className="flex shrink-0 items-center gap-1.5 pt-0.5"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {sp.hidden ? (
+              <button
+                type="button"
+                onClick={() => void handleToggleHidden(sp, false)}
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
+              >
+                <Eye size={13} />
+                恢复
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  title="不显示此项目"
+                  aria-label={`不显示 ${sp.ownerName} ${sp.space}`}
+                  onClick={() => void handleToggleHidden(sp, true)}
+                  className="inline-flex size-6 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700"
+                >
+                  <EyeOff size={13.5} />
+                </button>
+                <Switch
+                  size="sm"
+                  aria-label={`${sp.ownerName} ${sp.space} 组内公开`}
+                  isSelected={isPublic}
+                  onChange={(val) => void handleVisibility(sp, val)}
+                >
+                  <Switch.Control>
+                    <Switch.Thumb />
+                  </Switch.Control>
+                </Switch>
+              </>
+            )}
+          </div>
+        </div>
+
+        <p className="proj-summary m-0">{sp.summary || '暂未上传项目摘要简介'}</p>
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 text-[11.5px] text-zinc-500">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
+              style={{ background: avaColor(sp.ownerName) }}
+            >
+              {sp.ownerName.slice(0, 1)}
+            </span>
+            <span className="truncate font-medium text-zinc-700">{sp.ownerName}</span>
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {sp.files || 0}文件 · {sp.turns}轮
+          </span>
+        </div>
+      </div>
+    );
+  };
 
   const filteredActivities = useMemo(() => {
     const q = actQuery.trim().toLowerCase();
@@ -1457,6 +1787,30 @@ function ConsoleApp() {
                 </div>
               ) : null}
               <span className="flex-1" />
+              {!showHiddenSpaces ? (
+                <div className="seg-bar" role="tablist" aria-label="项目整理视图">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={spaceViewMode === 'curated'}
+                    onClick={() => setSpaceViewMode('curated')}
+                    className={'seg-btn' + (spaceViewMode === 'curated' ? ' on' : '')}
+                  >
+                    整理后
+                    <span className="seg-cnt">{curatedSpaces.core.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={spaceViewMode === 'all'}
+                    onClick={() => setSpaceViewMode('all')}
+                    className={'seg-btn' + (spaceViewMode === 'all' ? ' on' : '')}
+                  >
+                    全部项目
+                    <span className="seg-cnt">{filteredSpaces.length}</span>
+                  </button>
+                </div>
+              ) : null}
               {hiddenSpacesCount > 0 || showHiddenSpaces ? (
                 <button
                   type="button"
@@ -1495,125 +1849,67 @@ function ConsoleApp() {
                 <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-sm text-[var(--color-muted)]">
                   暂无匹配项目
                 </div>
+              ) : showHiddenSpaces || spaceViewMode === 'all' ? (
+                <div className="proj-grid">{filteredSpaces.map((sp) => renderSpaceCard(sp))}</div>
               ) : (
-                <div className="proj-grid">
-                  {filteredSpaces.map((sp) => {
-                    const isPublic = sp.visibility === 'group';
-                    return (
-                      <div
-                        key={sp.ownerId + ':' + sp.space}
-                        data-project-card={sp.space}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => {
-                          if (!sp.latestSessionId) return;
-                          void openSessionDetail({
-                            sessionId: sp.latestSessionId,
-                            title: sp.space,
-                            space: sp.space,
-                            user: sp.ownerName,
-                            device: sp.providers.map(providerLabel).join(' / '),
-                            provider: sp.providers[0] || '',
-                          });
-                        }}
-                        onKeyDown={(e) => {
-                          if ((e.key === 'Enter' || e.key === ' ') && sp.latestSessionId) {
-                            e.preventDefault();
-                            void openSessionDetail({
-                              sessionId: sp.latestSessionId,
-                              title: sp.space,
-                              space: sp.space,
-                              user: sp.ownerName,
-                              device: sp.providers.map(providerLabel).join(' / '),
-                              provider: sp.providers[0] || '',
-                            });
-                          }
-                        }}
-                        className={'proj-card cursor-pointer' + (isPublic ? '' : ' is-private')}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-[13.5px] font-bold text-zinc-900">
-                              {sp.space}
-                            </div>
-                            <div className="mt-1.5 flex items-center gap-1.5">
-                              {sp.providers.slice(0, 2).map((p) => (
-                                <ProviderIcon key={p} provider={p} />
-                              ))}
-                              {sp.hidden ? (
-                                <TagChip dot="#71717a">已隐藏</TagChip>
-                              ) : isPublic ? (
-                                <TagChip dot="#10b981" tone="green">
-                                  组内公开
-                                </TagChip>
-                              ) : (
-                                <TagChip dot="#f59e0b" tone="amber">
-                                  仅组长可见
-                                </TagChip>
-                              )}
-                            </div>
-                          </div>
-                          <div
-                            className="flex shrink-0 items-center gap-1.5 pt-0.5"
-                            onClick={(e) => e.stopPropagation()}
-                            onKeyDown={(e) => e.stopPropagation()}
-                          >
-                            {sp.hidden ? (
-                              <button
-                                type="button"
-                                onClick={() => void handleToggleHidden(sp, false)}
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-[12px] font-medium text-zinc-700 hover:bg-zinc-50 hover:text-zinc-900"
-                              >
-                                <Eye size={13} />
-                                恢复
-                              </button>
-                            ) : (
-                              <>
-                                <button
-                                  type="button"
-                                  title="不显示此项目"
-                                  aria-label={`不显示 ${sp.ownerName} ${sp.space}`}
-                                  onClick={() => void handleToggleHidden(sp, true)}
-                                  className="inline-flex size-6 items-center justify-center rounded-md text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700"
-                                >
-                                  <EyeOff size={13.5} />
-                                </button>
-                                <Switch
-                                  size="sm"
-                                  aria-label={`${sp.ownerName} ${sp.space} 组内公开`}
-                                  isSelected={isPublic}
-                                  onChange={(val) => void handleVisibility(sp, val)}
-                                >
-                                  <Switch.Control>
-                                    <Switch.Thumb />
-                                  </Switch.Control>
-                                </Switch>
-                              </>
-                            )}
-                          </div>
-                        </div>
+                <div className="flex flex-col gap-5">
+                  {curatedSpaces.core.length > 0 ? (
+                    <div className="proj-grid">
+                      {curatedSpaces.core.map((sp) => renderSpaceCard(sp))}
+                    </div>
+                  ) : null}
 
-                        <p className="proj-summary m-0">
-                          {sp.summary || '暂未上传项目摘要简介'}
-                        </p>
-
-                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 text-[11.5px] text-zinc-500">
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <span
-                              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold text-white"
-                              style={{ background: avaColor(sp.ownerName) }}
-                            >
-                              {sp.ownerName.slice(0, 1)}
-                            </span>
-                            <span className="truncate font-medium text-zinc-700">
-                              {sp.ownerName}
-                            </span>
-                          </span>
-                          <span className="shrink-0 tabular-nums">{sp.turns} 轮</span>
-                        </div>
+                  {curatedSpaces.groups.length > 0 ? (
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[12px] font-semibold text-zinc-500">
+                          已归类小对话（{curatedSpaces.minorCount}）
+                        </span>
                       </div>
-                    );
-                  })}
+                      {curatedSpaces.groups.map((grp) => {
+                        const isOpen = Boolean(expandedMinorCats[grp.category]);
+                        return (
+                          <div
+                            key={grp.category}
+                            className="overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)]"
+                          >
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedMinorCats((prev) => ({
+                                  ...prev,
+                                  [grp.category]: !prev[grp.category],
+                                }))
+                              }
+                              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition hover:bg-zinc-50"
+                            >
+                              <span className="flex items-center gap-2 text-[13px] font-semibold text-zinc-800">
+                                {isOpen ? (
+                                  <ChevronDown size={14} className="text-zinc-400" />
+                                ) : (
+                                  <ChevronRight size={14} className="text-zinc-400" />
+                                )}
+                                {grp.category}
+                                <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-zinc-500">
+                                  {grp.items.length} 条
+                                </span>
+                              </span>
+                              <span className="text-[11.5px] tabular-nums text-zinc-400">
+                                {grp.files}文件 · {grp.turns}轮
+                              </span>
+                            </button>
+                            {isOpen ? (
+                              <div className="border-t border-[var(--border)] bg-zinc-50/40 p-3">
+                                <div className="proj-grid">
+                                  {grp.items.map((sp) => renderSpaceCard(sp))}
+                                </div>
+                              </div>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
               )}
             </main>
@@ -1938,7 +2234,7 @@ function ConsoleApp() {
       <Drawer isOpen={Boolean(drawerSession)} onOpenChange={(o) => !o && setDrawerSession(null)}>
         <Drawer.Backdrop>
           <Drawer.Content placement="right">
-            <Drawer.Dialog className="dw-dialog w-[600px] max-w-[95vw]">
+            <Drawer.Dialog className="dw-dialog w-[680px] max-w-[95vw]">
               <Drawer.Header className="dw-head">
                 <div className="min-w-0 flex-1">
                   <div className="dw-head-t truncate">
@@ -1946,45 +2242,270 @@ function ConsoleApp() {
                       ? drawerSession.meta.title
                       : `${drawerSession?.meta?.user || ''} · 命中上下文`}
                   </div>
-                  {drawerSession?.meta ? (
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-                      <TagChip dot="#2563eb" tone="blue">
-                        {drawerSession.meta.space}
-                      </TagChip>
-                      <span>
-                        {drawerSession.meta.user} · {drawerSession.meta.device}
-                      </span>
-                      <TagChip>{providerLabel(drawerSession.meta.provider)}</TagChip>
-                    </div>
-                  ) : null}
                 </div>
-                <Button
-                  aria-label="关闭"
-                  variant="tertiary"
-                  size="sm"
-                  className="icon-btn"
-                  onPress={() => setDrawerSession(null)}
-                >
-                  <X size={14} />
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className="seg-bar" role="tablist" aria-label="详情视图切换">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={drawerTab === 'chat'}
+                      onClick={() => {
+                        setDrawerTab('chat');
+                        setPreviewFile(null);
+                      }}
+                      className={'seg-btn' + (drawerTab === 'chat' ? ' on' : '')}
+                    >
+                      对话
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={drawerTab === 'files'}
+                      onClick={() => {
+                        setDrawerTab('files');
+                        setPreviewFile(null);
+                      }}
+                      className={'seg-btn' + (drawerTab === 'files' ? ' on' : '')}
+                    >
+                      文件
+                      {(drawerFiles.length || drawerSession?.meta?.files || 0) > 0 ? (
+                        <span className="seg-cnt">
+                          {drawerTab === 'files'
+                            ? drawerFiles.length
+                            : drawerSession?.meta?.files || drawerFiles.length}
+                        </span>
+                      ) : null}
+                    </button>
+                  </div>
+                  <Button
+                    aria-label="关闭"
+                    variant="tertiary"
+                    size="sm"
+                    className="icon-btn"
+                    onPress={() => setDrawerSession(null)}
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
               </Drawer.Header>
-              <Drawer.Body className="dw-body flex flex-col gap-3">
-                {drawerLoading ? (
+              <Drawer.Body
+                ref={drawerBodyRef}
+                onScroll={handleDrawerScroll}
+                className="dw-body flex flex-col gap-3"
+              >
+                {!(drawerTab === 'files' && previewFile) ? (
+                  <div className="flex items-center gap-2">
+                    <SearchField
+                      aria-label={drawerTab === 'files' ? '搜索文件' : '搜索对话内容'}
+                      placeholder={drawerTab === 'files' ? '搜文件名或路径' : '搜问答内容…'}
+                      variant="secondary"
+                      value={drawerQuery}
+                      onChange={setDrawerQuery}
+                      className="min-w-0 flex-1"
+                    >
+                      <SearchField.Group>
+                        <SearchField.SearchIcon>
+                          <Search size={14} />
+                        </SearchField.SearchIcon>
+                        <SearchField.Input />
+                        <SearchField.ClearButton />
+                      </SearchField.Group>
+                    </SearchField>
+                    <button
+                      type="button"
+                      onClick={() => setDrawerSort((s) => (s === 'asc' ? 'desc' : 'asc'))}
+                      title={drawerSort === 'asc' ? '当前正序，点击切换倒序' : '当前倒序，点击切换正序'}
+                      className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-surface-secondary)] px-3 text-[12.5px] font-medium text-zinc-700 transition hover:bg-zinc-200/70 hover:text-zinc-900"
+                    >
+                      {drawerSort === 'asc' ? (
+                        <>
+                          <ArrowUpNarrowWide size={14} />
+                          正序
+                        </>
+                      ) : (
+                        <>
+                          <ArrowDownWideNarrow size={14} />
+                          倒序
+                        </>
+                      )}
+                    </button>
+                  </div>
+                ) : null}
+
+                {drawerTab === 'files' ? (
+                  previewFile ? (
+                    <div className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPreviewFile(null);
+                              setPreviewText('');
+                            }}
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2 text-[12px] font-medium text-zinc-700 hover:bg-zinc-100"
+                          >
+                            <ArrowLeft size={13} />
+                            返回
+                          </button>
+                          <span className="truncate text-[12.5px] font-semibold text-zinc-800">
+                            {previewFile.path}
+                          </span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-zinc-400">
+                            {fmtBytes(previewFile.size)}
+                          </span>
+                        </div>
+                        <a
+                          href={'api/files/download?id=' + encodeURIComponent(previewFile.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-zinc-900 px-2.5 text-[12px] font-medium text-white hover:bg-zinc-700"
+                        >
+                          <ExternalLink size={12} />
+                          浏览器打开
+                        </a>
+                      </div>
+
+                      {previewFile.mimeType?.startsWith('image/') &&
+                      previewFile.mimeType !== 'image/svg+xml' ? (
+                        <div className="flex justify-center overflow-auto rounded-lg border border-zinc-200/80 bg-zinc-50 p-3">
+                          <img
+                            src={'api/files/download?id=' + encodeURIComponent(previewFile.id)}
+                            alt={previewFile.fileName}
+                            className="max-h-[70vh] max-w-full rounded object-contain"
+                          />
+                        </div>
+                      ) : previewFile.mimeType === 'application/pdf' ? (
+                        <iframe
+                          title={previewFile.fileName}
+                          src={'api/files/download?id=' + encodeURIComponent(previewFile.id)}
+                          className="h-[72vh] w-full rounded-lg border border-zinc-200/80 bg-white"
+                        />
+                      ) : previewFile.isText || previewFile.mimeType === 'image/svg+xml' ? (
+                        previewLoading ? (
+                          <div className="py-10 text-center text-sm text-zinc-400">正在加载文件内容…</div>
+                        ) : (
+                          <pre className="m-0 max-h-[72vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-zinc-200/80 bg-zinc-50 p-4 font-mono text-[12.5px] leading-relaxed text-zinc-800">
+                            {previewText}
+                          </pre>
+                        )
+                      ) : (
+                        <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 p-8 text-center text-sm text-zinc-500">
+                          该格式暂不支持内嵌渲染，请点击右上角「浏览器打开」查看或下载。
+                        </div>
+                      )}
+                    </div>
+                  ) : drawerFilesLoading ? (
+                    <div className="py-10 text-center text-sm text-zinc-400">正在加载项目文件…</div>
+                  ) : drawerFiles.length === 0 ? (
+                    <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/60 py-10 text-center text-sm text-zinc-400">
+                      {drawerQuery ? '没有匹配的文件' : '该项目暂无已同步文件'}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2">
+                      {drawerFiles.map((f) => {
+                        const isImg = f.mimeType?.startsWith('image/');
+                        return (
+                          <div
+                            key={f.id}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => void openFilePreview(f)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                void openFilePreview(f);
+                              }
+                            }}
+                            className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-200/80 bg-zinc-50/70 px-3.5 py-2.5 transition hover:border-blue-300 hover:bg-blue-50/30"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-white text-zinc-500 ring-1 ring-zinc-200/80">
+                                {isImg ? <FileImage size={15} /> : <FileText size={15} />}
+                              </span>
+                              <div className="min-w-0">
+                                <div className="truncate text-[13px] font-semibold text-zinc-900">
+                                  {f.fileName}
+                                </div>
+                                <div className="truncate text-[11.5px] text-zinc-400">
+                                  {f.path} · {fmtBytes(f.size)} · {fmtDate(f.updatedAt)}
+                                </div>
+                              </div>
+                            </div>
+                            <div
+                              className="flex shrink-0 items-center gap-1"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => void openFilePreview(f)}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-[12px] font-medium text-zinc-700 hover:bg-zinc-100"
+                              >
+                                <Eye size={12.5} />
+                                预览
+                              </button>
+                              <a
+                                href={'api/files/download?id=' + encodeURIComponent(f.id)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="在浏览器新标签页打开"
+                                className="inline-flex size-7 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                              >
+                                <ExternalLink size={12.5} />
+                              </a>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )
+                ) : drawerLoading ? (
                   <div className="py-10 text-center text-sm text-zinc-400">正在加载原文…</div>
                 ) : drawerSession?.kind === 'session' ? (
-                  drawerSession.turns.map((t, i) => (
-                    <div
-                      key={t.id}
-                      className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3.5"
-                    >
-                      <div className="mb-2 text-[11px] font-semibold text-zinc-400">
-                        第 {i + 1} 轮 {t.when ? '· ' + fmtDate(t.when) : ''}
-                      </div>
-                      <QABody body={t.body} />
+                  drawerSession.turns.length === 0 ? (
+                    <div className="rounded-lg border border-zinc-200/80 bg-zinc-50/60 py-10 text-center text-sm text-zinc-400">
+                      {drawerQuery ? '没有匹配的对话内容' : '暂无对话内容'}
                     </div>
-                  ))
+                  ) : (
+                    <>
+                      {drawerSession.turns.map((t, i) => (
+                        <div
+                          key={t.id}
+                          data-turn-card={t.id}
+                          className="rounded-lg border border-zinc-200/80 bg-zinc-50/70 p-3.5"
+                        >
+                          <div className="mb-2 text-[11px] font-semibold text-zinc-400">
+                            第 {(t.seq ?? i) + 1} 轮 {t.when ? '· ' + fmtDate(t.when) : ''}
+                          </div>
+                          <QABody body={t.body} />
+                        </div>
+                      ))}
+                      <div ref={drawerSentinelRef} className="py-2 text-center text-[12px] text-zinc-400">
+                        {drawerLoadingMore ? (
+                          '正在加载更多问答…'
+                        ) : drawerSession.hasMore ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void fetchSessionTurns(drawerSession.meta.sessionId, {
+                                offset: drawerSession.turns.length,
+                                order: drawerSort,
+                                query: drawerQuery,
+                                append: true,
+                              })
+                            }
+                            className="rounded-md px-3 py-1 text-[12px] font-medium text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800"
+                          >
+                            已显示 {drawerSession.turns.length} / {drawerSession.totalMatched} 轮 · 向下滚动或点击加载更多
+                          </button>
+                        ) : (
+                          `共 ${drawerSession.totalMatched} 轮`
+                        )}
+                      </div>
+                    </>
+                  )
                 ) : (
-                  (drawerSession?.blocks || []).map((b, i) => (
+                  drawerFilteredBlocks.map((b, i) => (
                     <div
                       key={i}
                       className="rounded-lg border p-3.5"
