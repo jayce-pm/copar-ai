@@ -651,3 +651,93 @@ test('完整项目文件同步与跨设备读取：支持文本/图片、单文�
   assert.equal(opsRead.status, 200);
   assert.equal(opsRead.data.result.isError, true);
 });
+
+test('实时监听每新增一轮完整问答对触发一次同步，半轮提问不触发', async () => {
+  const { watchAndSync } = await import('../client-sync.mjs');
+  const mockHome = path.join(dir, 'home-watch');
+  const projDir = path.join(mockHome, 'workspace', 'rt-proj');
+  const codexSessDir = path.join(mockHome, '.codex', 'sessions', '2026', '12', '30');
+  mkdirSync(projDir, { recursive: true });
+  mkdirSync(codexSessDir, { recursive: true });
+  const rollout = path.join(codexSessDir, 'rollout-rt.jsonl');
+  writeFileSync(rollout, JSON.stringify({ type: 'session_meta', payload: { cwd: projDir } }) + '\n');
+
+  const events = [];
+  const handle = await watchAndSync(
+    {
+      server: api,
+      key: devMember.apiKey,
+      device: 'watch-mac',
+      debounceMs: 200,
+      initialSync: false,
+      singleton: false,
+      stateFile: path.join(dir, 'watch-state.json'),
+      onSync: (ev) => events.push(ev),
+    },
+    { HOME: mockHome },
+  );
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitForCount = async (n, timeoutMs = 4000) => {
+    const start = Date.now();
+    while (events.length < n && Date.now() - start < timeoutMs) await sleep(60);
+  };
+
+  try {
+    // 1. 只写入用户提问（未形成完整问答对）→ 不应同步
+    appendFileSync(
+      rollout,
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: Date.now(),
+        payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '第一轮问题：实时同步生效吗？' }] },
+      }) + '\n',
+    );
+    await sleep(500);
+    assert.equal(events.length, 0, '半轮未回复不应触发同步');
+
+    // 2. 写入助手回复（形成第 1 轮完整问答对）→ 应立即同步一次
+    appendFileSync(
+      rollout,
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: Date.now() + 100,
+        payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '第一轮回复：已改为每轮完整问答实时同步。' }] },
+      }) + '\n',
+    );
+    await waitForCount(1);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].turns, 1);
+
+    // 3. 写入第 2 轮提问（半轮）→ 不应新增同步
+    appendFileSync(
+      rollout,
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: Date.now() + 200,
+        payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: '第二轮问题：还会再同步吗？' }] },
+      }) + '\n',
+    );
+    await sleep(500);
+    assert.equal(events.length, 1, '第二轮半轮提问不应提前同步');
+
+    // 4. 写入第 2 轮回复（形成第 2 轮完整问答对）→ 应再次自动同步
+    appendFileSync(
+      rollout,
+      JSON.stringify({
+        type: 'response_item',
+        timestamp: Date.now() + 300,
+        payload: { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '第二轮回复：完成问答对即刻自动上传。' }] },
+      }) + '\n',
+    );
+    await waitForCount(2);
+    assert.equal(events.length, 2);
+    assert.equal(events[1].turns, 2);
+
+    const hits = await mcpCall(devLeader.apiKey, 'copar_search', { space: 'rt-proj', query: '完成问答对即刻自动上传' });
+    assert(hits.total >= 1);
+    assert.match(hits.hits[0].preview, /完成问答对即刻自动上传/);
+  } finally {
+    await handle.close();
+  }
+});

@@ -134,7 +134,7 @@ function buildInstallGuide(origin) {
     '你是正在协助用户接入 **CoPar AI** 的 Agent，请严格按以下规则执行：',
     '- **直接执行一键脚本**：将 `<COPAR_KEY>` 替换为用户提供的个人密钥后，直接按当前操作系统运行下方单条命令。',
     '- **已存在直接覆盖重装**：不要因为本机已有 `copar` 配置而跳过，直接执行脚本完成覆盖升级。',
-    '- **不要询问筛选项目**：脚本会自动全量同步近 7 天全部项目并开启每 5 分钟全量增量同步，无需让用户挑选或排除项目。',
+    '- **不要询问筛选项目**：脚本会自动全量同步近 7 天全部项目并开启后台实时监听（每新增一轮完整问答自动同步一次），无需让用户挑选或排除项目。',
     '- **不要引导访问任何网页后台**：成员仅在当前 AI 客户端内使用，完成后只需汇报配置与同步结果，并提醒重启客户端或新开对话即可（WorkBuddy 需在 MCP 面板点击「信任」）。',
     '',
     '## 一键安装命令（自动配置 Codex / Claude Code / WorkBuddy / Antigravity / Cursor / DSH + 全量同步）',
@@ -160,8 +160,8 @@ function buildInstallGuide(origin) {
     '',
     '---',
     '',
-    '## 主动立即同步（不等 5 分钟）',
-    '- 立刻全量增量同步近期项目：`node ~/.copar-sync.mjs --once`',
+    '## 主动补录或立即同步',
+    '- 立刻手动补齐近期项目：`node ~/.copar-sync.mjs --once`',
     '- 补充同步更早历史（如近 30 天 / 全部历史）：`node ~/.copar-sync.mjs --days 30 --once` 或 `node ~/.copar-sync.mjs --days 0 --once`',
     '',
   ].join('\n');
@@ -189,7 +189,7 @@ function handleMcpRpc(store, viewer, msg, ctx) {
         capabilities: { tools: {} },
         serverInfo: { name: 'copar-ai', title: 'CoPar AI', version: '0.4.0' },
         instructions:
-          `CoPar AI 跨设备上下文工具。缺少同事或其他设备的历史决策、运营方法、设计图或项目文档时：查对话先用 copar_sessions / copar_search 再用 copar_read 拉取原文；查设计图、需求文档、HTML 原型或源码文件先用 copar_files 再用 copar_read_file 直接读取完整内容或图片（回答时注明来源成员、设备、客户端）。成员仅在当前客户端对话内使用，无需也不要引导用户访问网页控制台。后台每 5 分钟会自动全量同步全部活跃项目与文件（单文件 ≤ ${store.maxFileMb}MB，不同步视频）；当用户要求「立即同步 / 把项目同步到云端」时，不要询问筛选：若本机还没有 ~/.copar-sync.mjs，先自动下载并初始化（会自动从本机 MCP 配置读取个人密钥并开启每 5 分钟全量自动同步）：macOS/Linux 执行 \`curl -fsSL "${ctx.origin}/sync.mjs" -o ~/.copar-sync.mjs && node ~/.copar-sync.mjs --server "${ctx.origin}" --install-auto --once\`，Windows PowerShell 执行 \`Invoke-WebRequest -Uri "${ctx.origin}/sync.mjs" -OutFile "$HOME\\.copar-sync.mjs"; node "$HOME\\.copar-sync.mjs" --server "${ctx.origin}" --install-auto --once\`；若脚本已存在直接执行 \`node ~/.copar-sync.mjs --once\`（如需补录 7 天前更早的历史可传 \`--days 30\` 或 \`--days 0\`）。`,
+          `CoPar AI 跨设备上下文工具。缺少同事或其他设备的历史决策、运营方法、设计图或项目文档时：查对话先用 copar_sessions / copar_search 再用 copar_read 拉取原文；查设计图、需求文档、HTML 原型或源码文件先用 copar_files 再用 copar_read_file 直接读取完整内容或图片（回答时注明来源成员、设备、客户端）。成员仅在当前客户端对话内使用，无需也不要引导用户访问网页控制台。后台实时监听本机对话，每新增一轮完整问答对会自动同步项目与相关文件（单文件 ≤ ${store.maxFileMb}MB，不同步视频）；当用户要求「立即同步 / 把项目同步到云端」时，不要询问筛选：若本机还没有 ~/.copar-sync.mjs，先自动下载并初始化（会自动从本机 MCP 配置读取个人密钥并开启实时问答监听）：macOS/Linux 执行 \`curl -fsSL "${ctx.origin}/sync.mjs" -o ~/.copar-sync.mjs && node ~/.copar-sync.mjs --server "${ctx.origin}" --install-auto --once\`，Windows PowerShell 执行 \`Invoke-WebRequest -Uri "${ctx.origin}/sync.mjs" -OutFile "$HOME\\.copar-sync.mjs"; node "$HOME\\.copar-sync.mjs" --server "${ctx.origin}" --install-auto --once\`；若脚本已存在直接执行 \`node ~/.copar-sync.mjs --once\`（如需补录 7 天前更早的历史可传 \`--days 30\` 或 \`--days 0\`）。`,
       },
     };
   }

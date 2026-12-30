@@ -2,12 +2,12 @@
 // CoPar AI 独立同步脚本（零第三方依赖，Node.js 18+ 直接运行）
 // 固定全量扫描本机全部已支持客户端（Codex / Claude Code / WorkBuddy / Antigravity），自动提取真实对话标题与摘要、脱敏密钥后同步到 CoPar AI 服务端。
 import { readFile, stat, writeFile, rename, readdir, mkdir, unlink } from 'node:fs/promises';
-import { createReadStream, existsSync } from 'node:fs';
+import { createReadStream, existsSync, watch as fsWatch } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { resolve, relative, basename, extname, join, dirname, isAbsolute } from 'node:path';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
@@ -756,27 +756,41 @@ async function walkJsonl(dir, out = [], depth = 0) {
   return out;
 }
 
-async function discoverAll(env) {
+export function isCompleteTurn(t) {
+  const body = String(t?.body || '');
+  const idx = body.indexOf('\n\n助手 · ');
+  if (idx < 0) return false;
+  const userPart = body.slice(0, idx).replace(/^用户 · /, '').trim();
+  const assistantPart = body.slice(idx + '\n\n助手 · '.length).trim();
+  return userPart.length > 0 && assistantPart.length > 0;
+}
+
+function getWatchRoots(env = process.env) {
   const home = env.HOME || env.USERPROFILE || homedir();
+  return [
+    ['codex', join(env.CODEX_HOME || join(home, '.codex'), 'sessions')],
+    ['claude', join(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')],
+    ['workbuddy', env.WORKBUDDY_HOME || join(home, '.workbuddy', 'projects')],
+    ['antigravity', env.ANTIGRAVITY_HOME || join(home, '.gemini', 'antigravity', 'brain')],
+  ];
+}
+
+async function discoverAll(env) {
   const out = [];
-  const codexDir = join(env.CODEX_HOME || join(home, '.codex'), 'sessions');
-  for (const f of await walkJsonl(codexDir)) out.push(['codex', f]);
-
-  const claudeDir = join(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects');
-  for (const f of await walkJsonl(claudeDir)) out.push(['claude', f]);
-
-  const wbDir = env.WORKBUDDY_HOME || join(home, '.workbuddy', 'projects');
-  for (const f of await walkJsonl(wbDir)) out.push(['workbuddy', f]);
-
-  const agyBase = env.ANTIGRAVITY_HOME || join(home, '.gemini', 'antigravity', 'brain');
-  if (existsSync(agyBase)) {
-    try {
-      for (const e of await readdir(agyBase, { withFileTypes: true })) {
-        if (!e.isDirectory()) continue;
-        const f = join(agyBase, e.name, '.system_generated', 'logs', 'transcript.jsonl');
-        if (existsSync(f)) out.push(['antigravity', f]);
+  for (const [provider, dir] of getWatchRoots(env)) {
+    if (provider === 'antigravity') {
+      if (existsSync(dir)) {
+        try {
+          for (const e of await readdir(dir, { withFileTypes: true })) {
+            if (!e.isDirectory()) continue;
+            const f = join(dir, e.name, '.system_generated', 'logs', 'transcript.jsonl');
+            if (existsSync(f)) out.push(['antigravity', f]);
+          }
+        } catch {}
       }
-    } catch {}
+    } else {
+      for (const f of await walkJsonl(dir)) out.push([provider, f]);
+    }
   }
   return out;
 }
@@ -861,8 +875,9 @@ export async function saveConfig(cfg, env = process.env) {
   return file;
 }
 
-export async function installAutoSync(scriptFile, intervalSec = 300, env = process.env) {
-  const home = env.HOME || env.USERPROFILE || homedir();
+export async function installAutoSync(scriptFile, env = process.env) {
+  const actualEnv = typeof env === 'object' && env ? env : process.env;
+  const home = actualEnv.HOME || actualEnv.USERPROFILE || homedir();
   const nodeBin = process.execPath;
   const logFile = join(home, '.copar-sync.log');
 
@@ -881,10 +896,11 @@ export async function installAutoSync(scriptFile, intervalSec = 300, env = proce
   <array>
     <string>${esc(nodeBin)}</string>
     <string>${esc(scriptFile)}</string>
-    <string>--once</string>
+    <string>--watch</string>
   </array>
-  <key>StartInterval</key><integer>${Math.max(60, Math.round(intervalSec))}</integer>
+  <key>KeepAlive</key><true/>
   <key>RunAtLoad</key><true/>
+  <key>ThrottleInterval</key><integer>5</integer>
   <key>StandardOutPath</key><string>${esc(logFile)}</string>
   <key>StandardErrorPath</key><string>${esc(logFile)}</string>
 </dict>
@@ -910,21 +926,30 @@ export async function installAutoSync(scriptFile, intervalSec = 300, env = proce
   }
 
   if (process.platform === 'win32') {
-    const mins = Math.max(1, Math.round(intervalSec / 60));
     try {
+      try {
+        execFileSync('schtasks', ['/Delete', '/F', '/TN', 'CoParAISync'], { stdio: 'ignore' });
+      } catch {}
       execFileSync(
         'schtasks',
-        ['/Create', '/F', '/SC', 'MINUTE', '/MO', String(mins), '/TN', 'CoParAISync', '/TR', `"${nodeBin}" "${scriptFile}" --once`],
+        ['/Create', '/F', '/SC', 'ONLOGON', '/TN', 'CoParAISync', '/TR', `"${nodeBin}" "${scriptFile}" --watch`],
         { stdio: 'ignore' },
       );
-      return { ok: true, method: 'schtasks', detail: `CoParAISync (每 ${mins} 分钟)` };
+      try {
+        const child = spawn(nodeBin, [scriptFile, '--watch'], {
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: true,
+        });
+        child.unref();
+      } catch {}
+      return { ok: true, method: 'schtasks', detail: 'CoParAISync (实时监听完整问答)' };
     } catch (e) {
       return { ok: false, method: 'schtasks', detail: e.message };
     }
   }
 
-  const mins = Math.max(1, Math.round(intervalSec / 60));
-  const line = `*/${mins} * * * * "${nodeBin}" "${scriptFile}" --once >> "${logFile}" 2>&1 # copar-ai-sync`;
+  const line = `@reboot "${nodeBin}" "${scriptFile}" --watch >> "${logFile}" 2>&1 # copar-ai-sync`;
   try {
     let existing = '';
     try {
@@ -935,9 +960,16 @@ export async function installAutoSync(scriptFile, intervalSec = 300, env = proce
       .filter((l) => l.trim() && !l.includes('# copar-ai-sync'));
     filtered.push(line);
     execFileSync('crontab', ['-'], { input: filtered.join('\n') + '\n', stdio: ['pipe', 'ignore', 'ignore'] });
-    return { ok: true, method: 'crontab', detail: `每 ${mins} 分钟` };
+    try {
+      const child = spawn(nodeBin, [scriptFile, '--watch'], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+    } catch {}
+    return { ok: true, method: 'daemon', detail: '开机自启 + 后台实时监听' };
   } catch (e) {
-    return { ok: false, method: 'crontab', detail: e.message };
+    return { ok: false, method: 'daemon', detail: e.message };
   }
 }
 
@@ -1070,6 +1102,20 @@ export async function syncRecent(opts = {}, env = process.env) {
       stats[data.changed ? 'changed' : 'unchanged']++;
       stats.spaces.add(space);
       cache[src] = stamp;
+      const completeTurns = parsed.turns.filter(isCompleteTurn);
+      if (completeTurns.length) {
+        const lastTurn = completeTurns[completeTurns.length - 1];
+        cache['qa:' + src] = hash(
+          JSON.stringify([
+            server,
+            key.slice(0, 12),
+            completeTurns.length,
+            lastTurn?.when || 0,
+            lastTurn?.body || '',
+          ]),
+        );
+        cache['qacnt:' + src] = completeTurns.length;
+      }
       cache[metaCacheKey] = {
         space,
         projectDir: parsed.projectDir || '',
@@ -1112,11 +1158,300 @@ export async function syncRecent(opts = {}, env = process.env) {
   return { ...stats, spaces: [...stats.spaces] };
 }
 
+async function saveStateAtomic(stateFile, cache) {
+  try {
+    const tmp = stateFile + '.' + process.pid + '.tmp';
+    await writeFile(tmp, JSON.stringify(cache));
+    await rename(tmp, stateFile);
+  } catch {}
+}
+
+export async function watchAndSync(opts = {}, env = process.env) {
+  const saved = await loadSavedConfig(env);
+  const discoveredCfg = !opts.key && !saved.key ? await discoverKeyFromMcpConfigs(env) : { key: '', server: '' };
+  const server = String(opts.server || saved.server || discoveredCfg.server || '').replace(/\/$/, '');
+  const key = String(opts.key || saved.key || discoveredCfg.key || '').trim();
+  if (!server || !key) throw new Error('请先配置服务地址与个人密钥（--server 与 --key）');
+
+  const device = opts.device || saved.device || hostname();
+  const home = env.HOME || env.USERPROFILE || homedir();
+  const stateFile = opts.stateFile || join(home, '.copar-sync-state.json');
+  const pidFile = opts.pidFile || join(home, '.copar-sync-watch.pid');
+  const debounceMs = Math.max(150, Number(opts.debounceMs || 2500));
+  const codexHome = env.CODEX_HOME || join(home, '.codex');
+
+  // 单实例保护：如有旧监听进程，先温和结束避免重复监听
+  if (opts.singleton !== false) {
+    try {
+      const oldPid = Number(await readFile(pidFile, 'utf8'));
+      if (oldPid && oldPid !== process.pid) {
+        try {
+          process.kill(oldPid, 'SIGTERM');
+        } catch {}
+      }
+      await writeFile(pidFile, String(process.pid), 'utf8');
+    } catch {}
+  }
+
+  let serverMaxMb = 20;
+  try {
+    const infoRes = await fetch(server + '/api/info', { signal: AbortSignal.timeout(8000) });
+    if (infoRes.ok) {
+      const infoJson = await infoRes.json();
+      if (Number(infoJson.maxFileMb) > 0) serverMaxMb = Number(infoJson.maxFileMb);
+    }
+  } catch {}
+  const maxFileMb = Math.min(20, Math.max(1, Number(opts.maxFileMb || serverMaxMb || 20) || 20));
+  const maxFileBytes = maxFileMb * 1024 * 1024;
+  const maxImageKb = Math.min(
+    DEFAULT_MAX_IMAGE_KB,
+    Math.max(40, Number(opts.maxImageKb || DEFAULT_MAX_IMAGE_KB) || DEFAULT_MAX_IMAGE_KB),
+  );
+  const maxImageBytes = maxImageKb * 1024;
+
+  if (opts.initialSync !== false) {
+    try {
+      const initRes = await syncRecent({ ...opts, server, key, device, stateFile }, env);
+      opts.onSync?.({ type: 'initial', ...initRes });
+    } catch (e) {
+      console.error('[CoPar AI] 启动补齐同步失败:', e.message);
+    }
+  }
+
+  let cache = {};
+  try {
+    cache = JSON.parse(await readFile(stateFile, 'utf8'));
+  } catch {}
+
+  const syncSingleFile = async (provider, file) => {
+    try {
+      if (!existsSync(file)) return;
+      const st = await stat(file);
+      if (!st.isFile() || st.size === 0) return;
+
+      const codexMeta = provider === 'codex' ? await loadCodexThreadMeta(codexHome) : null;
+      const parsed = await parseSessionFile(provider, file, home, codexMeta);
+      if (!parsed?.turns?.length) return;
+
+      // 仅在新增完整问答对（同时含用户提问与助手完整回复）时触发同步
+      const completeTurns = parsed.turns.filter(isCompleteTurn);
+      if (!completeTurns.length) return;
+
+      const src = hash(device + '|' + provider + '|' + file).slice(0, 24);
+      const turnSigKey = 'qa:' + src;
+      const turnCountKey = 'qacnt:' + src;
+      const lastTurn = completeTurns[completeTurns.length - 1];
+      const completeSig = hash(
+        JSON.stringify([
+          server,
+          key.slice(0, 12),
+          completeTurns.length,
+          lastTurn?.when || 0,
+          lastTurn?.body || '',
+        ]),
+      );
+      if (cache[turnSigKey] === completeSig) return;
+
+      const prevCount = Number(cache[turnCountKey] || 0);
+      const space = inferSpaceName(provider, file, parsed.projectDir, parsed.title, completeTurns).slice(0, 100);
+      const summary = await deriveProjectSummary(parsed.projectDir, completeTurns, parsed.title || space, parsed.actions);
+      const curated = classifyProjectOnSync(
+        space,
+        summary,
+        completeTurns,
+        parsed.actions,
+        Boolean(parsed.referencedFiles?.length),
+      );
+
+      const r = await fetch(server + '/api/sync', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: 'Bearer ' + key,
+        },
+        body: JSON.stringify({
+          device,
+          user: opts.user || userInfo().username,
+          space,
+          summary,
+          tier: curated.tier,
+          category: curated.category,
+          src,
+          provider,
+          title: parsed.title || space,
+          actions: parsed.actions,
+          turns: completeTurns,
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || 'HTTP ' + r.status);
+
+      const stamp = hash(JSON.stringify([server, key.slice(0, 12), device, st.size, st.mtimeMs, 'v9']));
+      cache[src] = stamp;
+      cache[turnSigKey] = completeSig;
+      cache[turnCountKey] = completeTurns.length;
+      cache['meta:' + src] = {
+        space,
+        projectDir: parsed.projectDir || '',
+        referencedFiles: (parsed.referencedFiles || []).slice(0, 30),
+      };
+
+      let filesUploaded = 0;
+      if (parsed.projectDir || parsed.referencedFiles?.length) {
+        const fRes = await syncSpaceFiles({
+          server,
+          key,
+          device,
+          space,
+          projectDir: parsed.projectDir || '',
+          referencedPaths: (parsed.referencedFiles || []).slice(0, 30),
+          maxFileBytes,
+          maxImageBytes,
+          cache,
+          home,
+        });
+        filesUploaded = fRes.uploaded;
+      }
+
+      await saveStateAtomic(stateFile, cache);
+      const delta = Math.max(1, completeTurns.length - prevCount);
+      console.log(
+        `[CoPar AI] 新增完整问答实时同步：${space}（+${delta} 轮，共 ${completeTurns.length} 轮` +
+          (filesUploaded ? `，新增文件 ${filesUploaded}` : '') +
+          '）',
+      );
+      opts.onSync?.({
+        type: 'turn',
+        provider,
+        file,
+        space,
+        turns: completeTurns.length,
+        delta,
+        filesUploaded,
+        changed: Boolean(data.changed),
+      });
+    } catch (e) {
+      console.error('[CoPar AI] 实时同步失败:', basename(file), e.message);
+    }
+  };
+
+  const pendingTimers = new Map();
+  const inFlight = new Set();
+  const queued = new Set();
+
+  const triggerFile = (provider, fullPath) => {
+    const keyPath = provider + '|' + fullPath;
+    if (pendingTimers.has(keyPath)) clearTimeout(pendingTimers.get(keyPath));
+    pendingTimers.set(
+      keyPath,
+      setTimeout(async () => {
+        pendingTimers.delete(keyPath);
+        if (inFlight.has(keyPath)) {
+          queued.add(keyPath);
+          return;
+        }
+        inFlight.add(keyPath);
+        try {
+          await syncSingleFile(provider, fullPath);
+        } finally {
+          inFlight.delete(keyPath);
+          if (queued.has(keyPath)) {
+            queued.delete(keyPath);
+            triggerFile(provider, fullPath);
+          }
+        }
+      }, debounceMs),
+    );
+  };
+
+  const isTargetSessionFile = (provider, relName) => {
+    if (!relName) return false;
+    const norm = String(relName).replace(/\\/g, '/');
+    if (provider === 'antigravity') return norm.endsWith('transcript.jsonl');
+    return norm.endsWith('.jsonl');
+  };
+
+  const watchers = [];
+  const watchedDirs = new Set();
+
+  const attachDirWatcher = (provider, dir, recursive) => {
+    if (!existsSync(dir)) return false;
+    const wk = `${provider}|${dir}|${recursive ? 'r' : 's'}`;
+    if (watchedDirs.has(wk)) return true;
+    try {
+      const w = fsWatch(dir, { recursive }, (_eventType, filename) => {
+        if (!filename) return;
+        const full = join(dir, String(filename));
+        if (isTargetSessionFile(provider, filename)) {
+          triggerFile(provider, full);
+        } else if (!recursive && existsSync(full)) {
+          stat(full)
+            .then((s) => {
+              if (s.isDirectory()) attachTreeNonRecursive(provider, full, 0);
+            })
+            .catch(() => {});
+        }
+      });
+      w.on('error', () => {});
+      watchers.push(w);
+      watchedDirs.add(wk);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const attachTreeNonRecursive = async (provider, rootDir, depth = 0) => {
+    if (depth > 5 || !existsSync(rootDir)) return;
+    attachDirWatcher(provider, rootDir, false);
+    try {
+      for (const e of await readdir(rootDir, { withFileTypes: true })) {
+        if (e.isDirectory() && !e.name.startsWith('.git')) {
+          await attachTreeNonRecursive(provider, join(rootDir, e.name), depth + 1);
+        }
+      }
+    } catch {}
+  };
+
+  const activeRoots = [];
+  for (const [provider, dir] of getWatchRoots(env)) {
+    if (!existsSync(dir)) continue;
+    const ok = attachDirWatcher(provider, dir, true);
+    if (!ok) await attachTreeNonRecursive(provider, dir, 0);
+    activeRoots.push(`${provider}(${dir})`);
+  }
+
+  console.log(
+    `[CoPar AI] 实时问答同步监听已启动（每新增 1 轮完整问答自动同步，监听 ${activeRoots.length} 个客户端目录）`,
+  );
+
+  return {
+    roots: activeRoots,
+    async close() {
+      for (const t of pendingTimers.values()) clearTimeout(t);
+      pendingTimers.clear();
+      for (const w of watchers) {
+        try {
+          w.close();
+        } catch {}
+      }
+      if (opts.singleton !== false) {
+        try {
+          const cur = Number(await readFile(pidFile, 'utf8'));
+          if (cur === process.pid) await unlink(pidFile);
+        } catch {}
+      }
+    },
+  };
+}
+
 function parseArgs(argv) {
   const out = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--once') out.once = true;
+    else if (a === '--watch') out.watch = true;
     else if (a === '--install-auto') out.installAuto = true;
     else if (a.startsWith('--')) out[a.slice(2)] = argv[++i];
   }
@@ -1138,12 +1473,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   if (args.installAuto) {
     const scriptPath = fileURLToPath(import.meta.url);
-    const intervalSec = Math.max(60, Number(args.interval || 300));
-    const autoRes = await installAutoSync(scriptPath, intervalSec);
+    const autoRes = await installAutoSync(scriptPath);
     if (autoRes.ok) {
-      console.log(`[CoPar AI] 已开启每 ${Math.round(intervalSec / 60)} 分钟自动增量同步（${autoRes.method}: ${autoRes.detail}）`);
+      console.log(`[CoPar AI] 已开启实时问答同步（每新增一轮完整问答自动同步，${autoRes.method}: ${autoRes.detail}）`);
     } else {
-      console.warn(`[CoPar AI] 自动定时任务注册未生效（${autoRes.detail}），可随时手动执行 node ~/.copar-sync.mjs --once`);
+      console.warn(`[CoPar AI] 后台实时监听注册未生效（${autoRes.detail}），可随时执行 node ~/.copar-sync.mjs --watch`);
     }
   }
 
@@ -1156,8 +1490,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     device,
     stateFile: args.state || '',
   };
-  const intervalSec = Math.max(60, Number(args.interval || 300));
-  const run = async () => {
+
+  if (args.once) {
     try {
       const res = await syncRecent(opts);
       const scopeLabel = days === 0 ? '全部历史' : `近 ${days || 7} 天全量`;
@@ -1165,12 +1499,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         `[CoPar AI] ${scopeLabel}同步完成：对话新增/更新 ${res.changed}，未变化 ${res.unchanged}，跳过 ${res.skipped}；项目文件上传 ${res.filesUploaded}，未变化 ${res.filesUnchanged}，失败 ${res.failed}` +
           (res.spaces.length ? ` · 项目：${res.spaces.join(', ')}` : ''),
       );
-      if (args.once && res.failed && !res.changed && !res.unchanged) process.exitCode = 1;
+      if (res.failed && !res.changed && !res.unchanged) process.exitCode = 1;
     } catch (e) {
       console.error('[CoPar AI] 同步异常:', e.message);
-      if (args.once) process.exitCode = 1;
+      process.exitCode = 1;
     }
-    if (!args.once) setTimeout(run, intervalSec * 1000);
-  };
-  await run();
+  } else {
+    const handle = await watchAndSync(opts);
+    const shutdown = async () => {
+      await handle.close();
+      process.exit(0);
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
+  }
 }
