@@ -1527,19 +1527,14 @@ function ConsoleApp() {
               </div>
               <span className="flex-1" />
               {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <button
-                  type="button"
-                  onClick={() => setShowHiddenSpaces((v) => !v)}
-                  className={
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition ' +
-                    (showHiddenSpaces
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-zinc-600 hover:text-zinc-900')
-                  }
+                <Button
+                  size="sm"
+                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
+                  onPress={() => setShowHiddenSpaces((v) => !v)}
                 >
                   {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
                   {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </button>
+                </Button>
               ) : null}
               <SearchField
                 aria-label="搜索成员"
@@ -1751,7 +1746,7 @@ function ConsoleApp() {
               ) : null}
               <ComboBox
                 aria-label="搜索并多选成员"
-                className="w-[210px]"
+                className="w-[216px]"
                 variant="secondary"
                 menuTrigger="focus"
                 selectionMode="multiple"
@@ -1764,13 +1759,39 @@ function ConsoleApp() {
                 }}
               >
                 <ComboBox.InputGroup>
-                  <Input
-                    placeholder={
-                      spaceOwnerFilters.length > 0
-                        ? `已选 ${spaceOwnerFilters.length} 人`
-                        : '搜成员并多选'
-                    }
-                  />
+                  {spaceOwnerFilters.slice(0, 2).map((oid) => {
+                    const u = selectableOwners.find((x) => x.id === oid);
+                    if (!u) return null;
+                    return (
+                      <span key={oid} className="combo-tag" title={u.name}>
+                        <span className="truncate">{u.name}</span>
+                        <button
+                          type="button"
+                          aria-label={'移除' + u.name}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSpaceOwnerFilters((prev) => prev.filter((id) => id !== oid));
+                          }}
+                          className="combo-tag-x"
+                        >
+                          <X size={10} />
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {spaceOwnerFilters.length > 2 ? (
+                    <span
+                      className="combo-tag combo-tag-more"
+                      title={spaceOwnerFilters
+                        .map((oid) => selectableOwners.find((x) => x.id === oid)?.name)
+                        .filter(Boolean)
+                        .join('、')}
+                    >
+                      +{spaceOwnerFilters.length - 2}
+                    </span>
+                  ) : null}
+                  <Input placeholder={spaceOwnerFilters.length > 0 ? '' : '搜成员并多选'} />
                   <ComboBox.Trigger />
                 </ComboBox.InputGroup>
                 <ComboBox.Popover>
@@ -1797,35 +1818,9 @@ function ConsoleApp() {
                   </ListBox>
                 </ComboBox.Popover>
               </ComboBox>
-              {spaceOwnerFilters.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  {spaceOwnerFilters.map((oid) => {
-                    const u = selectableOwners.find((x) => x.id === oid);
-                    if (!u) return null;
-                    return (
-                      <span
-                        key={oid}
-                        className="inline-flex h-[26px] items-center gap-1 rounded-md bg-blue-50 px-2 text-[12px] font-medium text-blue-700"
-                      >
-                        {u.name}
-                        <button
-                          type="button"
-                          aria-label={'移除' + u.name}
-                          onClick={() =>
-                            setSpaceOwnerFilters((prev) => prev.filter((id) => id !== oid))
-                          }
-                          className="rounded p-0.5 text-blue-500 hover:bg-blue-100 hover:text-blue-800"
-                        >
-                          <X size={11} />
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              ) : null}
               <ComboBox
                 aria-label="筛选并多选分类"
-                className="w-[196px]"
+                className="w-[216px]"
                 variant="secondary"
                 menuTrigger="focus"
                 selectionMode="multiple"
@@ -1838,13 +1833,32 @@ function ConsoleApp() {
                 }}
               >
                 <ComboBox.InputGroup>
-                  <Input
-                    placeholder={
-                      spaceCategoryFilters.length > 0
-                        ? `已选 ${spaceCategoryFilters.length} 类`
-                        : '搜分类并多选'
-                    }
-                  />
+                  {spaceCategoryFilters.slice(0, 1).map((cat) => (
+                    <span key={cat} className="combo-tag" title={cat}>
+                      <span className="truncate">{cat}</span>
+                      <button
+                        type="button"
+                        aria-label={'移除' + cat}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSpaceCategoryFilters((prev) => prev.filter((x) => x !== cat));
+                        }}
+                        className="combo-tag-x"
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  ))}
+                  {spaceCategoryFilters.length > 1 ? (
+                    <span
+                      className="combo-tag combo-tag-more"
+                      title={spaceCategoryFilters.join('、')}
+                    >
+                      +{spaceCategoryFilters.length - 1}
+                    </span>
+                  ) : null}
+                  <Input placeholder={spaceCategoryFilters.length > 0 ? '' : '搜分类并多选'} />
                   <ComboBox.Trigger />
                 </ComboBox.InputGroup>
                 <ComboBox.Popover>
@@ -1866,28 +1880,6 @@ function ConsoleApp() {
                   </ListBox>
                 </ComboBox.Popover>
               </ComboBox>
-              {spaceCategoryFilters.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  {spaceCategoryFilters.map((cat) => (
-                    <span
-                      key={cat}
-                      className="inline-flex h-[26px] items-center gap-1 rounded-md bg-blue-50 px-2 text-[12px] font-medium text-blue-700"
-                    >
-                      {cat}
-                      <button
-                        type="button"
-                        aria-label={'移除' + cat}
-                        onClick={() =>
-                          setSpaceCategoryFilters((prev) => prev.filter((x) => x !== cat))
-                        }
-                        className="rounded p-0.5 text-blue-500 hover:bg-blue-100 hover:text-blue-800"
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
               <span className="flex-1" />
               {!showHiddenSpaces ? (
                 <div className="seg-bar" role="tablist" aria-label="项目整理视图">
@@ -1914,19 +1906,14 @@ function ConsoleApp() {
                 </div>
               ) : null}
               {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <button
-                  type="button"
-                  onClick={() => setShowHiddenSpaces((v) => !v)}
-                  className={
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition ' +
-                    (showHiddenSpaces
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-zinc-600 hover:text-zinc-900')
-                  }
+                <Button
+                  size="sm"
+                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
+                  onPress={() => setShowHiddenSpaces((v) => !v)}
                 >
                   {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
                   {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </button>
+                </Button>
               ) : null}
               <SearchField
                 aria-label="搜索项目"
@@ -1983,19 +1970,14 @@ function ConsoleApp() {
               />
               <span className="flex-1" />
               {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <button
-                  type="button"
-                  onClick={() => setShowHiddenSpaces((v) => !v)}
-                  className={
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition ' +
-                    (showHiddenSpaces
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-zinc-600 hover:text-zinc-900')
-                  }
+                <Button
+                  size="sm"
+                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
+                  onPress={() => setShowHiddenSpaces((v) => !v)}
                 >
                   {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
                   {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </button>
+                </Button>
               ) : null}
               <SearchField
                 aria-label="搜索对话"
@@ -2191,19 +2173,14 @@ function ConsoleApp() {
               <span className="text-xs text-zinc-400">每 4 秒自动刷新</span>
               <span className="flex-1" />
               {hiddenSpacesCount > 0 || showHiddenSpaces ? (
-                <button
-                  type="button"
-                  onClick={() => setShowHiddenSpaces((v) => !v)}
-                  className={
-                    'inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-2.5 text-[12.5px] font-medium transition ' +
-                    (showHiddenSpaces
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-[var(--border)] bg-[var(--surface)] text-zinc-600 hover:text-zinc-900')
-                  }
+                <Button
+                  size="sm"
+                  variant={showHiddenSpaces ? 'primary' : 'tertiary'}
+                  onPress={() => setShowHiddenSpaces((v) => !v)}
                 >
                   {showHiddenSpaces ? <Eye size={13} /> : <EyeOff size={13} />}
                   {showHiddenSpaces ? '返回显示列表' : `已隐藏 (${hiddenSpacesCount})`}
-                </button>
+                </Button>
               ) : null}
               <SearchField
                 aria-label="筛选记录"
