@@ -1608,12 +1608,13 @@ function ConsoleApp() {
                                   onClick={() =>
                                     setRevealedKeys((prev) => ({ ...prev, [u.id]: !prev[u.id] }))
                                   }
-                                  className="inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+                                  className="inline-flex w-[248px] items-center justify-between gap-2 rounded px-1.5 py-0.5 font-mono text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
                                 >
-                                  <span>
+                                  <span className="truncate text-left">
                                     {revealedKeys[u.id]
                                       ? u.apiKey
-                                      : u.apiKey.slice(0, 10) + '••••••••'}
+                                      : u.apiKey.slice(0, 10) +
+                                        '•'.repeat(Math.max(8, u.apiKey.length - 10))}
                                   </span>
                                   {revealedKeys[u.id] ? (
                                     <EyeOff size={12} className="shrink-0 text-zinc-400" />
