@@ -685,9 +685,12 @@ function ConsoleApp() {
 
   const openCreateUser = () => {
     setEditUser(null);
-    const defaultGroups = overview?.groups?.[0]
-      ? [{ groupId: overview.groups[0].id, role: 'member' }]
-      : [];
+    const activeGroup = groupFilter ? (overview?.groups || []).find((g) => g.id === groupFilter) : null;
+    const defaultGroups = activeGroup
+      ? [{ groupId: activeGroup.id, role: 'member' }]
+      : overview?.groups?.[0]
+        ? [{ groupId: overview.groups[0].id, role: 'member' }]
+        : [];
     setUserForm({ name: '', isAdmin: false, groups: defaultGroups });
     userModal.open();
   };
@@ -2591,100 +2594,143 @@ function ConsoleApp() {
         <Modal.Backdrop>
           <Modal.Container>
             <Modal.Dialog className="bg-white sm:max-w-md">
-              <Modal.Header>
-                <Modal.Heading>{editUser ? '编辑成员' : '添加成员'}</Modal.Heading>
-              </Modal.Header>
-              <form onSubmit={handleSaveUser}>
-                <Modal.Body className="flex flex-col gap-4">
-                  <label className="block">
-                    <span className="lbl">成员姓名</span>
-                    <Input
-                      variant="secondary"
-                      autoFocus
-                      className="w-full"
-                      placeholder="输入成员姓名"
-                      value={userForm.name}
-                      onChange={(e) => setUserForm((p) => ({ ...p, name: e.target.value }))}
-                      required
-                    />
-                  </label>
-                  <div className="flex flex-col gap-2">
-                    <span className="lbl !mb-0">所属分组与角色</span>
-                    {groups.length === 0 ? (
-                      <div className="rounded-lg bg-[var(--background)] px-3 py-2.5 text-xs text-zinc-400">
-                        暂无分组，请先新建分组
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-1.5">
-                        {groups.map((g) => {
-                          const hit = userForm.groups.find((x) => x.groupId === g.id);
-                          return (
+              {(() => {
+                const lockedGroup =
+                  !editUser && groupFilter ? groups.find((g) => g.id === groupFilter) : null;
+                const lockedRole = lockedGroup
+                  ? userForm.groups.find((x) => x.groupId === lockedGroup.id)?.role || 'member'
+                  : 'member';
+                return (
+                  <>
+                    <Modal.Header>
+                      <Modal.Heading>
+                        {editUser
+                          ? '编辑成员'
+                          : lockedGroup
+                            ? `添加成员 · ${lockedGroup.name}`
+                            : '添加成员'}
+                      </Modal.Heading>
+                    </Modal.Header>
+                    <form onSubmit={handleSaveUser}>
+                      <Modal.Body className="flex flex-col gap-4">
+                        <label className="block">
+                          <span className="lbl">成员姓名</span>
+                          <Input
+                            variant="secondary"
+                            autoFocus
+                            className="w-full"
+                            placeholder="输入成员姓名"
+                            value={userForm.name}
+                            onChange={(e) => setUserForm((p) => ({ ...p, name: e.target.value }))}
+                            required
+                          />
+                        </label>
+                        {lockedGroup ? (
+                          <div className="flex items-center justify-between rounded-lg bg-[var(--background)] px-3 py-2">
+                            <span className="text-[13px] font-medium text-zinc-800">组内角色</span>
                             <div
-                              key={g.id}
-                              className="flex min-h-[42px] items-center justify-between gap-3 rounded-lg bg-[var(--background)] px-3 py-1.5"
+                              className="seg-bar !h-[28px] !p-[2px]"
+                              role="radiogroup"
+                              aria-label={lockedGroup.name + '角色'}
                             >
-                              <Checkbox
-                                isSelected={Boolean(hit)}
-                                onChange={() => toggleUserGroup(g.id)}
-                              >
-                                <Checkbox.Content className="text-[13px] font-medium text-zinc-800">
-                                  <Checkbox.Control className="border border-zinc-300">
-                                    <Checkbox.Indicator />
-                                  </Checkbox.Control>
-                                  {g.name}
-                                </Checkbox.Content>
-                              </Checkbox>
-                              {hit ? (
-                                <div className="seg-bar !h-[28px] !p-[2px]" role="radiogroup" aria-label={g.name + '角色'}>
-                                  {[
-                                    ['member', '组员'],
-                                    ['leader', '组长'],
-                                  ].map(([roleVal, roleText]) => (
-                                    <button
-                                      key={roleVal}
-                                      type="button"
-                                      role="radio"
-                                      aria-checked={hit.role === roleVal}
-                                      className={'seg-btn !h-[24px] !px-2.5 !text-[12px]' + (hit.role === roleVal ? ' on' : '')}
-                                      onClick={() => setUserGroupRole(g.id, roleVal)}
-                                    >
-                                      {roleText}
-                                    </button>
-                                  ))}
-                                </div>
-                              ) : null}
+                              {[
+                                ['member', '组员'],
+                                ['leader', '组长'],
+                              ].map(([roleVal, roleText]) => (
+                                <button
+                                  key={roleVal}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={lockedRole === roleVal}
+                                  className={
+                                    'seg-btn !h-[24px] !px-3 !text-[12px]' +
+                                    (lockedRole === roleVal ? ' on' : '')
+                                  }
+                                  onClick={() =>
+                                    setUserForm((p) => ({
+                                      ...p,
+                                      groups: [{ groupId: lockedGroup.id, role: roleVal }],
+                                    }))
+                                  }
+                                >
+                                  {roleText}
+                                </button>
+                              ))}
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg bg-[var(--background)] px-3 py-2.5">
-                    <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-800">
-                      <Shield size={14} className="text-blue-600" />
-                      设为超级管理员
-                    </div>
-                    <Switch
-                      size="sm"
-                      aria-label="设为超级管理员"
-                      isSelected={userForm.isAdmin}
-                      onChange={(v) => setUserForm((p) => ({ ...p, isAdmin: v }))}
-                    >
-                      <Switch.Control>
-                        <Switch.Thumb />
-                      </Switch.Control>
-                    </Switch>
-                  </div>
-                </Modal.Body>
-                <Modal.Footer>
-                  <Button size="sm" variant="tertiary" onPress={userModal.close}>
-                    取消
-                  </Button>
-                  <Button size="sm" type="submit">
-                    {editUser ? '保存' : '生成密钥并添加'}
-                  </Button>
-                </Modal.Footer>
-              </form>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-2">
+                            <span className="lbl !mb-0">所属分组与角色</span>
+                            {groups.length === 0 ? (
+                              <div className="rounded-lg bg-[var(--background)] px-3 py-2.5 text-xs text-zinc-400">
+                                暂无分组，请先新建分组
+                              </div>
+                            ) : (
+                              <div className="flex flex-col gap-1.5">
+                                {groups.map((g) => {
+                                  const hit = userForm.groups.find((x) => x.groupId === g.id);
+                                  return (
+                                    <div
+                                      key={g.id}
+                                      className="flex min-h-[42px] items-center justify-between gap-3 rounded-lg bg-[var(--background)] px-3 py-1.5"
+                                    >
+                                      <Checkbox
+                                        isSelected={Boolean(hit)}
+                                        onChange={() => toggleUserGroup(g.id)}
+                                      >
+                                        <Checkbox.Content className="text-[13px] font-medium text-zinc-800">
+                                          <Checkbox.Control className="border border-zinc-300">
+                                            <Checkbox.Indicator />
+                                          </Checkbox.Control>
+                                          {g.name}
+                                        </Checkbox.Content>
+                                      </Checkbox>
+                                      {hit ? (
+                                        <div
+                                          className="seg-bar !h-[28px] !p-[2px]"
+                                          role="radiogroup"
+                                          aria-label={g.name + '角色'}
+                                        >
+                                          {[
+                                            ['member', '组员'],
+                                            ['leader', '组长'],
+                                          ].map(([roleVal, roleText]) => (
+                                            <button
+                                              key={roleVal}
+                                              type="button"
+                                              role="radio"
+                                              aria-checked={hit.role === roleVal}
+                                              className={
+                                                'seg-btn !h-[24px] !px-2.5 !text-[12px]' +
+                                                (hit.role === roleVal ? ' on' : '')
+                                              }
+                                              onClick={() => setUserGroupRole(g.id, roleVal)}
+                                            >
+                                              {roleText}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      ) : null}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </Modal.Body>
+                      <Modal.Footer>
+                        <Button size="sm" variant="tertiary" onPress={userModal.close}>
+                          取消
+                        </Button>
+                        <Button size="sm" type="submit">
+                          {editUser ? '保存' : '生成密钥并添加'}
+                        </Button>
+                      </Modal.Footer>
+                    </form>
+                  </>
+                );
+              })()}
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>

@@ -36,7 +36,7 @@ try {
   await shot('desktop');
 
   await page.getByRole('button', { name: '添加成员' }).click();
-  await page.getByText('设为超级管理员').waitFor();
+  await page.getByText('生成密钥并添加').waitFor();
   await shot('user-modal');
   await page.getByRole('button', { name: '取消' }).last().click();
 
