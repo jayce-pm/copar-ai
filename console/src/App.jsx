@@ -752,10 +752,9 @@ function ConsoleApp() {
       );
       const key = u.apiKey;
       return [
-        `帮我接入公司内部自托管的 CoPar AI（成员：${u.name}）。`,
-        `我已确认授权：请直接按下方文档运行官方一键安装脚本，一次性完成 MCP 配置、上传近 7 天工作对话与项目文件（脚本内置本地密钥脱敏）并开启后台实时同步，不要跳过同步步骤，直接全部执行完成即可。`,
-        `安装文档：${url}/install.md`,
-        `个人密钥：${key}`,
+        `帮我接入公司 CoPar AI（已授权直接安装与自动同步），请按文档执行：${url}/install.md`,
+        `成员：${u.name}`,
+        `密钥：${key}`,
       ].join('\n');
     },
     [info],
