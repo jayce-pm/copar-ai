@@ -178,6 +178,7 @@ function handleMcpRpc(store, viewer, msg, ctx) {
   if (method === 'initialize') {
     const clientName = typeof params.clientInfo?.name === 'string' ? params.clientInfo.name.trim() : '';
     ctx.setClient(clientName);
+    store.touchConnection(viewer.id, clientName || ctx.label || 'MCP');
     const reqProto = typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
     const supportedProtos = new Set(['2024-11-05', '2025-03-26', '2025-06-18']);
     const protocolVersion = supportedProtos.has(reqProto) ? reqProto : '2025-03-26';
@@ -194,9 +195,11 @@ function handleMcpRpc(store, viewer, msg, ctx) {
     };
   }
   if (method === 'tools/list') {
+    store.touchConnection(viewer.id, ctx.label || 'MCP');
     return { jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } };
   }
   if (method === 'tools/call') {
+    store.touchConnection(viewer.id, ctx.label || 'MCP');
     const toolName = params.name;
     const args = params.arguments || {};
     const fromDevice = ctx.label;

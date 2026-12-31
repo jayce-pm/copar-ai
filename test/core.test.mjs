@@ -741,3 +741,46 @@ test('实时监听每新增一轮完整问答对触发一次同步，半轮提�
     await handle.close();
   }
 });
+
+test('成员连接状态：新建为未连接，MCP 握手后为已连接，重置密钥后恢复未连接', async () => {
+  const created = await req(
+    'POST',
+    '/api/users/create',
+    { name: '新同事', groups: [{ groupId: gDev.id, role: 'member' }] },
+    admin.apiKey,
+  );
+  assert.equal(created.status, 200);
+  const uid = created.data.id;
+  const oldKey = created.data.apiKey;
+
+  const findUser = async () => {
+    const ov = await req('GET', '/api/overview', undefined, admin.apiKey);
+    return ov.data.users.find((u) => u.id === uid);
+  };
+
+  assert.equal((await findUser()).connected, false);
+
+  const initRes = await req(
+    'POST',
+    '/mcp',
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: 'codex-cli' } } },
+    oldKey,
+  );
+  assert.equal(initRes.status, 200);
+  const afterConn = await findUser();
+  assert.equal(afterConn.connected, true);
+  assert.equal(afterConn.lastClient, 'codex-cli');
+
+  const rot = await req('POST', '/api/users/rotate', { id: uid }, admin.apiKey);
+  assert.equal(rot.status, 200);
+  assert.equal((await findUser()).connected, false);
+
+  const reInit = await req(
+    'POST',
+    '/mcp',
+    { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+    rot.data.apiKey,
+  );
+  assert.equal(reInit.status, 200);
+  assert.equal((await findUser()).connected, true);
+});

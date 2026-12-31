@@ -1552,7 +1552,7 @@ function ConsoleApp() {
                         <Table.Column isRowHeader>成员</Table.Column>
                         <Table.Column>所属分组与角色</Table.Column>
                         <Table.Column>个人密钥</Table.Column>
-                        <Table.Column>状态</Table.Column>
+                        <Table.Column>连接状态</Table.Column>
                         <Table.Column>操作</Table.Column>
                       </Table.Header>
                       <Table.Body
@@ -1623,14 +1623,30 @@ function ConsoleApp() {
                               )}
                             </Table.Cell>
                             <Table.Cell>
-                              {u.enabled ? (
-                                <TagChip dot="#10b981" tone="green">
-                                  正常
-                                </TagChip>
-                              ) : (
+                              {!u.enabled ? (
                                 <TagChip dot="#ef4444" tone="red">
                                   已禁用
                                 </TagChip>
+                              ) : u.connected ? (
+                                <div
+                                  className="inline-flex items-center gap-1.5"
+                                  title={
+                                    u.lastConnectedAt
+                                      ? `最近连接：${fmtDate(u.lastConnectedAt)}${u.lastClient ? ' · ' + u.lastClient : ''}`
+                                      : '已与 CoPar 建立连接'
+                                  }
+                                >
+                                  <TagChip dot="#10b981" tone="green">
+                                    已连接
+                                  </TagChip>
+                                  {u.lastConnectedAt ? (
+                                    <span className="text-[11.5px] tabular-nums text-zinc-400">
+                                      {fmtRel(u.lastConnectedAt)}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              ) : (
+                                <TagChip dot="#a1a1aa">未连接</TagChip>
                               )}
                             </Table.Cell>
                             <Table.Cell>
