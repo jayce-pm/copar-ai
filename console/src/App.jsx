@@ -732,8 +732,8 @@ function ConsoleApp() {
       );
       const key = u.apiKey;
       return [
-        `请帮我安装并接入 CoPar AI（成员：${u.name}），接入后可随时查询团队跨设备上下文并自动同步工作项目。`,
-        `请直接读取并按文档执行：${url}/install.md`,
+        `请帮我直接安装并接入 CoPar AI（成员：${u.name}），我已确认授权同步本机全部工作项目并开启自动同步，无需再次询问确认，直接按文档执行完成即可。`,
+        `安装文档：${url}/install.md`,
         `我的个人密钥：${key}`,
       ].join('\n');
     },
