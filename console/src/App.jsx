@@ -242,6 +242,26 @@ function ProviderIcon({ provider, size = 14 }) {
       </span>
     );
   }
+  if (p === 'dsh') {
+    return (
+      <span
+        title={label}
+        aria-label={label}
+        className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-[6px] bg-[#ecfeff]"
+      >
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+          <rect x="2.5" y="4" width="19" height="16" rx="4" fill="#0891b2" />
+          <path
+            d="M7.5 9.5 11 12l-3.5 2.5M12.5 14.5h4"
+            stroke="#ffffff"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    );
+  }
   if (p === 'doubao') {
     return (
       <span

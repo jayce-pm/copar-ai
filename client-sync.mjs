@@ -9,6 +9,7 @@ import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 
 const hash = (s) => createHash('sha256').update(s).digest('hex');
 const MAX_LINE_BYTES = 4 * 1024 * 1024;
@@ -599,8 +600,52 @@ export async function loadCodexThreadMeta(codexHome) {
   return { names, skipIds };
 }
 
+const ZSTD_MAGIC = Buffer.from([0x28, 0xb5, 0x2f, 0xfd]);
+
+export function decompressZstdFrames(buf) {
+  if (!buf?.length) return '';
+  if (typeof zlib.zstdDecompressSync === 'function') {
+    const offsets = [];
+    let pos = 0;
+    while ((pos = buf.indexOf(ZSTD_MAGIC, pos)) !== -1) {
+      offsets.push(pos);
+      pos += 4;
+    }
+    if (!offsets.length) return '';
+    const chunks = [];
+    let i = 0;
+    while (i < offsets.length) {
+      let decoded = false;
+      for (let j = i + 1; j <= offsets.length; j++) {
+        const end = j < offsets.length ? offsets[j] : buf.length;
+        try {
+          chunks.push(zlib.zstdDecompressSync(buf.subarray(offsets[i], end)).toString('utf8'));
+          i = j;
+          decoded = true;
+          break;
+        } catch {}
+      }
+      if (!decoded) i++;
+    }
+    return chunks.join('');
+  }
+  try {
+    return execFileSync('zstd', ['-dc'], { input: buf, maxBuffer: 64 * 1024 * 1024 }).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
 export async function parseSessionFile(provider, file, home = homedir(), codexMeta = null) {
-  const rl = createInterface({ input: createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity });
+  let lineIterable;
+  if (file.endsWith('.zstd') || file.endsWith('.zst')) {
+    const raw = await readFile(file);
+    const decoded = decompressZstdFrames(raw);
+    if (!decoded) return null;
+    lineIterable = decoded.split(/\r?\n/);
+  } else {
+    lineIterable = createInterface({ input: createReadStream(file, { encoding: 'utf8' }), crlfDelay: Infinity });
+  }
   const turns = [];
   const actions = new Set();
   const cwdCandidates = [];
@@ -612,7 +657,7 @@ export async function parseSessionFile(provider, file, home = homedir(), codexMe
   const fnameUuid = basename(file).match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/i);
   if (fnameUuid) threadId = fnameUuid[1];
 
-  for await (const line of rl) {
+  for await (const line of lineIterable) {
     if (!line.trim()) continue;
     if (line.length > MAX_LINE_BYTES) continue;
     let r;
@@ -721,6 +766,45 @@ export async function parseSessionFile(provider, file, home = homedir(), codexMe
           current.body = slimText(current.body + '\n\n助手 · ' + reply);
         }
       }
+    } else if (provider === 'dsh') {
+      if (r.type === 'session') {
+        if (Number(r.delegationDepth || 0) > 0) isSubagent = true;
+        if (typeof r.cwd === 'string' && r.cwd) cwdCandidates.push(r.cwd);
+      } else if (r.type === 'session/title' && typeof r.data?.title === 'string' && r.data.title.trim()) {
+        title = r.data.title.trim();
+      } else if (r.type === 'tool/call' && r.data) {
+        try {
+          const parsedArgs =
+            typeof r.data.arguments === 'string' ? JSON.parse(r.data.arguments) : r.data.arguments;
+          collectToolActions(parsedArgs, current ? current.actions : actions, cwdCandidates);
+        } catch {}
+      } else if (r.type === 'user/message' && r.data) {
+        const srcKind = r.data.source?.kind;
+        if (srcKind && srcKind !== 'user') continue;
+        const items = Array.isArray(r.data.content) ? r.data.content : [];
+        const rawText = items
+          .filter((x) => x && x.type === 'text' && typeof x.text === 'string')
+          .map((x) => x.text)
+          .join('\n')
+          .trim();
+        const text = redactSecrets(cleanUserMessage(rawText));
+        if (!text) continue;
+        const ta = new Set();
+        collectEntities(text, ta);
+        current = { when: parseTs(r.time), body: '用户 · ' + slimText(text), actions: ta };
+        turns.push(current);
+      } else if (r.type === 'assistant/message' && r.data?.message && current) {
+        const items = Array.isArray(r.data.message.content) ? r.data.message.content : [];
+        const rawText = items
+          .filter((x) => x && x.type === 'text' && typeof x.text === 'string')
+          .map((x) => x.text)
+          .join('\n')
+          .trim();
+        const reply = redactSecrets(rawText);
+        if (!reply) continue;
+        collectEntities(reply, current.actions);
+        current.body = slimText(current.body + '\n\n助手 · ' + reply);
+      }
     }
   }
 
@@ -765,6 +849,27 @@ export function isCompleteTurn(t) {
   return userPart.length > 0 && assistantPart.length > 0;
 }
 
+async function walkDshSessions(dir, out = [], depth = 0) {
+  if (depth > 5 || !existsSync(dir)) return out;
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return out;
+  }
+  for (const e of entries) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) await walkDshSessions(full, out, depth + 1);
+    else if (
+      e.isFile() &&
+      (e.name.endsWith('.jsonl.zstd') || e.name.endsWith('.jsonl.zst') || e.name.endsWith('.jsonl'))
+    ) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
 function getWatchRoots(env = process.env) {
   const home = env.HOME || env.USERPROFILE || homedir();
   return [
@@ -772,6 +877,7 @@ function getWatchRoots(env = process.env) {
     ['claude', join(env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')],
     ['workbuddy', env.WORKBUDDY_HOME || join(home, '.workbuddy', 'projects')],
     ['antigravity', env.ANTIGRAVITY_HOME || join(home, '.gemini', 'antigravity', 'brain')],
+    ['dsh', join(env.DSH_HOME || join(home, '.dsh'), 'sessions')],
   ];
 }
 
@@ -788,6 +894,8 @@ async function discoverAll(env) {
           }
         } catch {}
       }
+    } else if (provider === 'dsh') {
+      for (const f of await walkDshSessions(dir)) out.push(['dsh', f]);
     } else {
       for (const f of await walkJsonl(dir)) out.push([provider, f]);
     }
@@ -1369,6 +1477,9 @@ export async function watchAndSync(opts = {}, env = process.env) {
     if (!relName) return false;
     const norm = String(relName).replace(/\\/g, '/');
     if (provider === 'antigravity') return norm.endsWith('transcript.jsonl');
+    if (provider === 'dsh') {
+      return norm.endsWith('.jsonl.zstd') || norm.endsWith('.jsonl.zst') || norm.endsWith('.jsonl');
+    }
     return norm.endsWith('.jsonl');
   };
 

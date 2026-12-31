@@ -784,3 +784,62 @@ test('成员连接状态：新建为未连接，MCP 握手后为已连接，重�
   assert.equal(reInit.status, 200);
   assert.equal((await findUser()).connected, true);
 });
+
+test('DSH 多帧 zstd 会话（session.v4.jsonl.zstd）自动发现、解压解析并同步', async () => {
+  const zlib = (await import('node:zlib')).default;
+  const { syncRecent } = await import('../client-sync.mjs');
+  const mockHome = path.join(dir, 'home-dsh');
+  const projDir = path.join(mockHome, 'Documents', 'DeepSeek');
+  const dshSessDir = path.join(mockHome, '.dsh', 'sessions', '--DeepSeek--', 'session-demo-1');
+  mkdirSync(projDir, { recursive: true });
+  mkdirSync(dshSessDir, { recursive: true });
+
+  const frame1 = [
+    JSON.stringify({ type: 'session', version: 4, id: 'session-demo-1', cwd: projDir, delegationDepth: 0 }),
+    JSON.stringify({ type: 'session/title', data: { title: 'DSH 多帧测试会话' } }),
+    JSON.stringify({
+      type: 'user/message',
+      time: Date.now(),
+      data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'DSH 的会话可以自动同步到 CoPar 吗？' }] },
+    }),
+  ].join('\n') + '\n';
+  const frame2 = [
+    JSON.stringify({
+      type: 'assistant/message',
+      time: Date.now() + 100,
+      data: {
+        message: {
+          role: 'assistant',
+          content: [
+            { type: 'reasoning', text: 'internal reasoning should be skipped' },
+            { type: 'text', text: '可以，已原生支持多帧 zstd 解压并实时同步。' },
+          ],
+        },
+      },
+    }),
+  ].join('\n') + '\n';
+
+  const zstdBuf = Buffer.concat([
+    zlib.zstdCompressSync(Buffer.from(frame1, 'utf8')),
+    zlib.zstdCompressSync(Buffer.from(frame2, 'utf8')),
+  ]);
+  writeFileSync(path.join(dshSessDir, 'session.v4.jsonl.zstd'), zstdBuf);
+
+  const res = await syncRecent(
+    {
+      server: api,
+      key: devMember.apiKey,
+      days: 7,
+      device: 'dsh-mac',
+      stateFile: path.join(dir, 'dsh-state.json'),
+    },
+    { HOME: mockHome },
+  );
+  assert.equal(res.changed, 1);
+  assert(res.spaces.includes('DeepSeek'));
+
+  const hits = await mcpCall(devLeader.apiKey, 'copar_search', { space: 'DeepSeek', query: '多帧 zstd 解压' });
+  assert(hits.total >= 1);
+  assert.match(hits.hits[0].preview, /已原生支持多帧 zstd 解压/);
+  assert.doesNotMatch(hits.hits[0].preview, /internal reasoning should be skipped/);
+});
